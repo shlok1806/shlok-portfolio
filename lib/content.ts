@@ -373,25 +373,6 @@ export const SKILLS = [
   { key: "tooling",     values: ["Git", "GitHub Actions", "CI/CD", "PostHog", "Vitest", "pytest", "xUnit", "Catch2", "CMake"] },
 ];
 
-/**
- * Not employment. EXPERIENCE is jobs and research roles; a fellowship stays
- * here so it cannot be read as one of them. No metrics and no bullets: there
- * is nothing to count until the program starts.
- */
-export interface Fellowship {
-  period: string;
-  name: string;
-  org: string;
-}
-
-export const FELLOWSHIPS: Fellowship[] = [
-  {
-    period: "Summer 2027",
-    name: "a16z speedrun Alpha",
-    org: "a16z",
-  },
-];
-
 const GPA = "3.91/4.00";
 const GRAD = "May 2028";
 const MINOR = "Statistics";
