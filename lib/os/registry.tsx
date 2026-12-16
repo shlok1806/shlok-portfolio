@@ -145,7 +145,7 @@ export const APPS: AppDef[] = [
     title: "education.md",
     icon: "book",
     w: 560,
-    // Degree, coursework, and the fellowships block under them
+    // Degree, coursework, and awards
     h: 540,
     Component: EducationApp,
     inMenu: true,
