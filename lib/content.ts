@@ -19,7 +19,7 @@ export const PROFILE = {
   role: "Software Engineer",
   bio: "Currently at JCAIL, Johnson Controls' AI lab in the University of Illinois Research Park, and working on the Charm++ parallel runtime at UIUC's Parallel Programming Lab.",
   location: "Champaign, IL",
-  status: "Actively looking for Summer 2027 SWE, AI, and FDE opportunities",
+  status: "Incoming Software Engineering Intern at Stripe, Summer 2027",
   interests: ["low-latency systems", "compilers", "LLM inference"],
 };
 

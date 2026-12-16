@@ -27,7 +27,7 @@ const spaceMono = Space_Mono({
 });
 
 const DESCRIPTION =
-  "Shlok Thakkar - software engineer. CS + Economics @ UIUC. Building agentic AI, distributed systems, and low-latency infrastructure.";
+  "Shlok Thakkar - software engineer, incoming SWE intern at Stripe. CS + Economics @ UIUC. Building agentic AI, distributed systems, and low-latency infrastructure.";
 
 export const viewport: Viewport = {
   width: "device-width",
