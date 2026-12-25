@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useGameRunner } from "@/hooks/useGameRunner";
 import { swipeDir } from "@/lib/games/swipeDir";
-import type { Btn, GameDef } from "@/lib/games/types";
+import type { Btn, GameDef, PointerKind } from "@/lib/games/types";
 
 /*
  * Both of these live at module scope on purpose. Declared inside GameFrame they
@@ -101,6 +101,7 @@ export function GameFrame({ def }: { def: GameDef }) {
     onBlur,
     toField,
     tapGame,
+    dragGame,
   } = useGameRunner(def);
 
   const touch = useCoarsePointer();
@@ -146,12 +147,18 @@ export function GameFrame({ def }: { def: GameDef }) {
     if (at) tapGame()?.tap(at[0], at[1], flag);
   };
 
+  // A game with `pointer` (solitaire) follows the press from start to end, off its edges too
+  const drag = (kind: PointerKind, clientX: number, clientY: number) => {
+    const at = toField(clientX, clientY);
+    if (at) dragGame()?.pointer(kind, at[0], at[1]);
+  };
+
   const Key = (p: { btn: Btn; label: string; wide?: boolean }) => (
     <PadKey {...p} press={press} release={release} />
   );
 
   // The hud trims under 360px where it would push the state line over
-  const hudClass = def.id === "2048" || mines || def.id === "memory" ? "truncate [@media(max-width:359px)]:hidden" : "truncate";
+  const hudClass = def.id === "2048" || mines || def.id === "memory" || def.id === "tower" || def.id === "solitaire" ? "truncate [@media(max-width:359px)]:hidden" : "truncate";
   const lowest = Boolean(def.lowest);
   const record = lowest ? score <= best : score >= best && score > 0;
 
@@ -185,6 +192,10 @@ export function GameFrame({ def }: { def: GameDef }) {
         }}
         onPointerDown={(e) => {
           hostRef.current?.focus();
+          if (dragGame() && e.button === 0 && state === "playing") {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag("down", e.clientX, e.clientY);
+          }
           // A one-button game is played by clicking the field itself
           if (def.pad === "tap" && state === "playing") press("a");
           if (def.id === "2048" && e.pointerType === "touch")
@@ -205,6 +216,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           }
         }}
         onPointerMove={(e) => {
+          if (dragGame() && e.currentTarget.hasPointerCapture(e.pointerId)) drag("move", e.clientX, e.clientY);
           const f = finger.current;
           if (!f || f.id !== e.pointerId || f.done) return;
           if (Math.abs(e.clientX - f.x) > 10 || Math.abs(e.clientY - f.y) > 10) {
@@ -213,6 +225,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           }
         }}
         onPointerUp={(e) => {
+          if (e.button === 0) drag("up", e.clientX, e.clientY);
           const s = swipe.current;
           swipe.current = null;
           if (s && s.id === e.pointerId && state === "playing") {
@@ -235,6 +248,7 @@ export function GameFrame({ def }: { def: GameDef }) {
             fieldTap(e.clientX, e.clientY, false);
         }}
         onPointerCancel={(e) => {
+          drag("cancel", e.clientX, e.clientY);
           swipe.current = null;
           if (finger.current?.id === e.pointerId) {
             finger.current = null;
@@ -296,7 +310,7 @@ export function GameFrame({ def }: { def: GameDef }) {
         )}
       </div>
 
-      {touch && def.pad !== "none" && (
+      {((touch && def.pad !== "none") || def.pad === "cards") && (
         <div className="flex shrink-0 items-center gap-2 border-t border-border bg-secondary px-2 py-2">
           {def.pad === "dpad" && (
             <>
@@ -318,17 +332,14 @@ export function GameFrame({ def }: { def: GameDef }) {
             </>
           )}
 
-          {def.pad === "lr" && (
-            <>
-              <Key btn="left" label="←" />
-              <Key btn="right" label="→" />
-              <div className="ml-auto flex w-[104px]">
-                <Key btn="a" label="SERVE" wide />
-              </div>
-            </>
-          )}
+          {def.pad === "tap" && <Key btn="a" label="DROP" wide />}
 
-          {def.pad === "tap" && <Key btn="a" label="FLAP" wide />}
+          {def.pad === "cards" && (
+            <div className="ml-auto flex w-[216px] gap-2">
+              <Key btn="b" label="UNDO" wide />
+              <Key btn="hint" label="HINT" wide />
+            </div>
+          )}
 
           {def.pad === "flag" && (
             <div className="ml-auto flex w-[104px]">

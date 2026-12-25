@@ -9,7 +9,7 @@
  */
 import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { drawText, GLYPH_H, textWidth } from "./pixelfont";
-import type { Emit, Game, GameDef, GameInput, Palette } from "./types";
+import type { Emit, Game, GameInput, Palette } from "./types";
 
 /** 0 is an empty cell. Rows run top to bottom, columns left to right. */
 export type Board = number[][];
@@ -321,17 +321,4 @@ class Game2048 implements Game {
   }
 }
 
-export const G2048: GameDef = {
-  id: "2048",
-  title: "2048",
-  blurb: "Slide the tiles, merge the pairs, reach 2048.",
-  controls: "Arrows or WASD to slide, B to undo one move",
-  w: W,
-  h: H,
-  devicePixels: true,
-  winW: 560,
-  // tall enough for three whole pixels per unit on a 1x screen
-  winH: 530,
-  pad: "dpad",
-  create: () => new Game2048(),
-};
+export const create = (): Game => new Game2048();

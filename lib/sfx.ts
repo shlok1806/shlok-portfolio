@@ -36,10 +36,7 @@ export type Sfx =
   /* arcade */
   | "move"
   | "rotate"
-  | "line"
-  | "flap"
   | "point"
-  | "bounce"
   | "brick"
   | "hurt"
   | "start"
@@ -270,19 +267,7 @@ const VOICES: Record<Sfx, Voice> = {
   /* arcade */
   move: { bus: "game", play: (c, o) => tone(c, o, { f: 440, dur: 0.03, vol: 0.05 }) },
   rotate: { bus: "game", play: (c, o) => tone(c, o, { f: A5, to: C6, dur: 0.045, vol: 0.06 }) },
-  line: {
-    bus: "game",
-    play: (c, o) => [C5, E5, G5, C6].forEach((f, i) => tone(c, o, { f, dur: 0.07, at: i * 0.05, vol: 0.08 })),
-  },
-  flap: {
-    bus: "game",
-    play: (c, o) => {
-      tone(c, o, { f: 300, to: 560, dur: 0.06, vol: 0.06 });
-      noise(c, o, 0.035, 1400, 0.05);
-    },
-  },
   point: { bus: "game", play: (c, o) => tone(c, o, { f: C6, to: E6, dur: 0.08, vol: 0.07 }) },
-  bounce: { bus: "game", play: (c, o) => tone(c, o, { f: 480, dur: 0.035, vol: 0.07 }) },
   brick: { bus: "game", play: (c, o) => tone(c, o, { f: D5, to: A5, dur: 0.045, vol: 0.07 }) },
   hurt: {
     bus: "game",
