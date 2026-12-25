@@ -6,9 +6,9 @@ const KEY_LINE = 2;
 /** A button as high as a finger needs is a key. A higher one is a card, such as a game: the edge may cut it, text and all */
 const KEY_H = 44;
 
-/** How much of the last line or key in sight the lower edge of `box` leaves over: 0 when it cuts none */
-function cutLine(box: HTMLElement) {
-  const edge = box.getBoundingClientRect().bottom;
+/** How much of the last line or key in sight the edge `under` px above the foot of `box` leaves over: 0 when it cuts none */
+function cutLine(box: HTMLElement, under: number) {
+  const edge = box.getBoundingClientRect().bottom - under;
   const range = document.createRange();
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   const buttons = Array.from(box.querySelectorAll("button"), (el) => ({ el, rect: el.getBoundingClientRect() }));
@@ -38,7 +38,10 @@ export function useWholeLines(windowRef: RefObject<HTMLElement>) {
     const frame = page?.parentElement;
     if (!page || !frame) return;
     const fit = () => {
-      frame.style.setProperty("--cut-h", `${page.scrollTop > 0 ? 0 : cutLine(page)}px`);
+      // the cover stands where the text ends: at the foot, or on top of the page's scenery
+      const cover = frame.querySelector(":scope > .cut-line")!;
+      const under = parseFloat(getComputedStyle(cover).bottom);
+      frame.style.setProperty("--cut-h", `${page.scrollTop > 0 ? 0 : cutLine(page, under)}px`);
       frame.style.setProperty("--cut-w", `${page.clientWidth}px`);
     };
     const sizes = new ResizeObserver(fit);

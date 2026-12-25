@@ -78,6 +78,17 @@
   --on-desktop-shadow: 0 0% 0%;
   --glow-strength: 0;
   --scanline-opacity: 0;
+  /* the cornfield along the foot of Education: a sunset sky, the corn dark against it */
+  --corn-sky-high: #fde7ae;
+  --corn-sky-mid: #fbbc4a;
+  --corn-sky-low: #f27a1a;
+  --corn-sun: #fff3b8;
+  --corn-soil: #4a1c07;
+  --corn-dirt: #c4561a;
+  --corn-far: #a8480c;
+  --corn-stalk: #3f4a0e;
+  --corn-leaf: #55631a;
+  --corn-ear: #ffd21f;
   --roll-opacity: 0;
   --vignette-strength: 0;
 }
@@ -134,6 +145,16 @@
   --icon-leaf: #5f8a63;
   --sun: 37.6 95.7% 63.7%;
   --ink: 240.0 33.3% 0.6%;
+  --corn-sky-high: #142238;
+  --corn-sky-mid: #1f3658;
+  --corn-sky-low: #32558a;
+  --corn-sun: #7398d0;
+  --corn-soil: #070b14;
+  --corn-dirt: #4a6c9e;
+  --corn-far: #6b93bd;
+  --corn-stalk: #9cc0ee;
+  --corn-leaf: #b5cdee;
+  --corn-ear: #ffd98a;
   --bevel-light: 208.9 13.4% 66.5%;
   --bevel-dark: 212.3 19.4% 13.1%;
 }
@@ -727,7 +748,8 @@
   /* Covers the line that a page's lower edge cuts (hooks/useWholeLines.ts) */
   .cut-line {
     position: absolute;
-    bottom: 0;
+    /* above the scenery, where a page has one */
+    bottom: var(--field-h, 0px);
     left: 0;
     width: var(--cut-w, 0px);
     height: var(--cut-h, 0px);

@@ -81,12 +81,12 @@ Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop,
 
 ## Motion
 
-Things move because someone moved them: an outline grows from the icon to the window, a key goes in. It goes in steps and only with transforms, so nothing on the page shifts. Only the clock moves by itself, and the boot, which any key ends, and the cat and the duck. With reduced motion only the clock does.
+Things move because someone moved them: an outline grows from the icon to the window, a key goes in. It goes in steps and only with transforms, so nothing on the page shifts. Only the clock moves by itself, and the boot, which any key ends, the cat and the duck, and the corn along the foot of Education, which sways while it can be seen. With reduced motion only the clock does.
 
 ## Home page
 
 1. The page at `/` will be a page to read, not a desktop.
-2. First screen: the name at `text-name`, then the three lines of whoami at `text-lead`.
+2. First screen: the name in shadowed block letters (`lib/ascii/block.ts`), a grid of characters drawn as SVG so that no machine's fonts change it, then the three lines of whoami at `text-lead`. It is a drawing, so it is sized from the window and not by a type step; the plain name stays for screen readers and search.
 3. Under it four plain links: Resume, GitHub, LinkedIn, Email.
 4. Behind it the street or the Earth, in the same pixels. Text stands on a solid plate with a 2 px edge.
 5. The sun stays free, as on the desktop.

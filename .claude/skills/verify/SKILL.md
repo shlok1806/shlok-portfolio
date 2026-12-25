@@ -45,8 +45,9 @@ npx -y chrome-devtools-axi screenshot shot.png
 - **Take snapshot refs fresh.** Refs (`uid=g227:35_3`) go stale on reload and a
   stale click silently lands on a different element — a tube-selector click looked
   like an off-by-one bug until re-tested with fresh refs.
-- The boot (a 3D Macintosh being plugged in, about 2.3s, on every page load) skips on any key, click or tap, on reduced motion, when
-  the tab is hidden, without WebGL, or when the scene is not ready in 4s; the console says which.
+- The boot (a Macintosh in characters being plugged in, about 2.3s, on every page load) skips on any key, click or tap, on reduced motion, when
+  the tab is hidden, without WebGL, or when the scene is not ready in 4s. It also fades
+  out after 5s, or at once on a machine that draws it too slowly. The console says which.
 - **`?boot-at=<seconds>`** holds the boot on one frame of its performance, e.g.
   `?boot-at=0.65` as the plug goes home or `?boot-at=2.25` for the last frame before the handoff,
   which should match the live desktop pixel for pixel. Headless Chrome renders it

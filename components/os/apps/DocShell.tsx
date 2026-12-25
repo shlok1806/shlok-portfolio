@@ -7,18 +7,22 @@
  */
 export function DocShell({
   status,
+  scenery,
   children,
 }: {
   status: React.ReactNode;
+  /** drawn over the foot of the page, `--field-h` high; the text ends that much higher, clear of it */
+  scenery?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="relative min-h-0 flex-1">
-        <div data-page className="h-full overflow-auto px-7 py-5 text-read coarse:px-4">
+      <div className={`relative min-h-0 flex-1 ${scenery ? "[--field-h:clamp(88px,25cqh,176px)] [container-type:size]" : ""}`}>
+        <div data-page className={`h-full overflow-auto px-7 pt-5 text-read coarse:px-4 ${scenery ? "pb-[var(--field-h)]" : "pb-5"}`}>
           {children}
         </div>
         <div aria-hidden className="cut-line" />
+        {scenery}
       </div>
       {/* The window's name or a plain count */}
       <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-4 py-1.5 text-ui tabular-nums text-muted-foreground">

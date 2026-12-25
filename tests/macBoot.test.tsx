@@ -1,22 +1,19 @@
-import { createRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MacSceneProps } from "@/components/os/boot/MacScene";
+import type { SceneEvents, SceneView } from "@/components/os/boot/scene";
 
 /*
  * The scene is WebGL and is verified in a browser; here it is a stage that
- * only gets ready when a test says so, and whose props a test can read.
+ * only gets ready when a test says so, and whose events a test can raise.
  */
-const scene = vi.hoisted(() => ({ props: null as MacSceneProps | null }));
-vi.mock("@/components/os/boot/MacScene", () => ({
-  loadMacScene: async () => (props: MacSceneProps) => {
-    scene.props = props;
-    return null;
+const stage = vi.hoisted(() => ({ view: null as SceneView | null, events: null as SceneEvents | null, stopped: false }));
+vi.mock("@/components/os/boot/scene", () => ({
+  startScene: async (view: SceneView, events: SceneEvents) => {
+    stage.view = view;
+    stage.events = events;
+    return { resize: () => {}, stop: () => (stage.stopped = true) };
   },
 }));
-
-const photo = vi.hoisted(() => ({ take: () => new Promise<HTMLCanvasElement>(() => {}) }));
-vi.mock("modern-screenshot", () => ({ domToCanvas: () => photo.take() }));
 
 import { MacBoot } from "@/components/os/MacBoot";
 
@@ -44,7 +41,6 @@ class FakeWorker {
 /** A browser that can draw the stage in a worker */
 function workers() {
   vi.stubGlobal("Worker", FakeWorker);
-  vi.stubGlobal("createImageBitmap", async () => ({ width: 1, height: 1 }));
   Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", {
     value: () => ({}),
     configurable: true,
@@ -66,18 +62,10 @@ function gl(available: boolean) {
   );
 }
 
-function boot(desktop = createRef<HTMLElement>()) {
+function boot() {
   const onDone = vi.fn();
-  render(<MacBoot desktop={desktop} onDone={onDone} />);
+  render(<MacBoot onDone={onDone} />);
   return onDone;
-}
-
-/** A desktop with its first window mapped, ready to be photographed */
-function mappedDesktop() {
-  const el = document.createElement("div");
-  el.innerHTML = "<div data-window></div>";
-  document.body.append(el);
-  return { current: el };
 }
 
 /** Lets the scene's module and model finish loading */
@@ -89,10 +77,8 @@ describe("MacBoot", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     motion(false);
-    scene.props = null;
-    photo.take = () => new Promise(() => {});
+    Object.assign(stage, { view: null, events: null, stopped: false });
     FakeWorker.last = null;
-    Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -135,56 +121,96 @@ describe("MacBoot", () => {
     expect(onDone).toHaveBeenCalledWith("failed");
   });
 
-  it("plays on the main thread, without a photo, where a worker cannot draw", async () => {
+  it("plays on the main thread where a worker cannot draw, and stops drawing once it has arrived", async () => {
     gl(true);
-    const onDone = boot(mappedDesktop());
+    const onDone = boot();
     await loaded();
-    expect(scene.props).not.toBeNull();
-    act(() => scene.props!.onReady());
+    expect(stage.view).toMatchObject({ freeze: null });
+    act(() => stage.events!.ready());
     expect(document.body.textContent).toMatch(/press any key to skip/);
-    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await act(() => vi.advanceTimersByTimeAsync(4500));
     // Playing, so the load limit no longer applies; the scene ends it on arrival
     expect(onDone).not.toHaveBeenCalled();
-    act(() => scene.props!.onArrive());
-    await act(() => vi.advanceTimersByTimeAsync(200));
+    act(() => stage.events!.arrive());
+    await act(() => vi.advanceTimersByTimeAsync(300));
     expect(onDone).toHaveBeenCalledWith("played");
   });
 
-  it("hands the canvas to a worker, and photographs the desktop only once the stage is up", async () => {
+  it("stops a main-thread stage when it is skipped", async () => {
+    gl(true);
+    const onDone = boot();
+    await loaded();
+    fireEvent.keyDown(window, { key: "a" });
+    expect(stage.stopped).toBe(true);
+    expect(onDone).toHaveBeenCalledWith("skipped");
+  });
+
+  it("hands the canvas and the theme's colors to a worker, and ends when it arrives", async () => {
     gl(true);
     workers();
-    let develop!: (c: HTMLCanvasElement) => void;
-    const taken = vi.fn(() => new Promise<HTMLCanvasElement>((r) => (develop = r)));
-    photo.take = taken;
-    const onDone = boot(mappedDesktop());
+    const onDone = boot();
     const w = FakeWorker.last!;
     expect(w.sent[0]).toMatchObject({ type: "init", freeze: null });
-    expect(scene.props).toBeNull();
-
-    await act(() => vi.advanceTimersByTimeAsync(1000));
-    // The rasteriser holds the main thread, so nothing may start it before the stage is drawing
-    expect(taken).not.toHaveBeenCalled();
-
+    expect(w.sent[0].colors).toHaveLength(4);
+    expect(stage.view).toBeNull();
     act(() => w.say({ type: "ready" }));
-    await act(() => vi.advanceTimersByTimeAsync(500));
-    expect(taken).toHaveBeenCalledTimes(1);
-    await act(async () => develop(document.createElement("canvas")));
-    expect(w.sent.some((m) => m.type === "desktop")).toBe(true);
-
+    act(() => w.say({ type: "paced", smooth: true }));
     act(() => w.say({ type: "arrive" }));
-    await act(() => vi.advanceTimersByTimeAsync(200));
+    await act(() => vi.advanceTimersByTimeAsync(300));
     expect(onDone).toHaveBeenCalledWith("played");
   });
 
-  it("falls back to the main thread when the worker cannot draw", async () => {
+  it("fades out on a machine that draws it too slowly", async () => {
     gl(true);
     workers();
-    boot(mappedDesktop());
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onDone = boot();
+    const w = FakeWorker.last!;
+    act(() => w.say({ type: "ready" }));
+    act(() => w.say({ type: "paced", smooth: false }));
+    // the drawing stops at once, not when the fade ends: it is what holds the page up
+    expect(w.terminated).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(onDone).toHaveBeenCalledWith("failed");
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/too slowly/));
+  });
+
+  it("is gone by the clock even if the performance has not arrived", async () => {
+    gl(true);
+    workers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onDone = boot();
+    const w = FakeWorker.last!;
+    act(() => w.say({ type: "ready" }));
+    await act(() => vi.advanceTimersByTimeAsync(4900));
+    expect(onDone).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(onDone).toHaveBeenCalledWith("failed");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/after 5000 ms/));
+  });
+
+  it("holds a ?boot-at frame for as long as it is looked at", async () => {
+    gl(true);
+    workers();
+    window.history.replaceState(null, "", "/?boot-at=1");
+    const onDone = boot();
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    window.history.replaceState(null, "", "/");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the main thread, and says why, when the worker cannot draw", async () => {
+    gl(true);
+    workers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    boot();
     const w = FakeWorker.last!;
     act(() => w.say({ type: "error", message: "no webgl in workers" }));
     await loaded();
     expect(w.terminated).toBe(true);
-    expect(scene.props).not.toBeNull();
+    expect(stage.view).not.toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/worker/), "no webgl in workers");
   });
 
   it("tells a screen reader what is happening while the stage is drawn for sighted visitors", () => {

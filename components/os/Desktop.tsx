@@ -971,7 +971,7 @@ export function Desktop() {
               hidden={!!arriving[win.id]}
               panelHeight={PANEL_H}
               touch={touch}
-              fits={app.id === "xterm"}
+              fits={app.id === "xterm" || app.id === "education"}
               onFocus={() => wm.focus(win.id)}
               onClose={() => wm.close(win.id)}
               onMinimize={(from) => wm.minimize(win.id, from)}
@@ -1006,7 +1006,7 @@ export function Desktop() {
         {announcement}
       </div>
       <ZoomOutline />
-      {phase === "boot" && <MacBoot desktop={rootRef} onDone={bootDone} />}
+      {phase === "boot" && <MacBoot onDone={bootDone} />}
       {phase === "on" && <CrtPowerOn onDone={powerDone} />}
       {phase === "up" && !idle && palsFit && <DeskPals theme={preset.id} />}
       {idle && <Screensaver label="ShlokOS" onWake={() => setIdle(false)} />}
