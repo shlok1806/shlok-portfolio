@@ -17,6 +17,8 @@ const loadScene = () => import("./boot/MacScene").then((m) => m.loadMacScene());
 
 /** How long a slow connection or machine may keep a visitor looking at black before the desktop just appears */
 const LOAD_LIMIT = 4000;
+/** The longest the overlay stays up, however far the performance has got */
+const PLAY_LIMIT = 5000;
 /** The last frame is the desktop at 1:1; the overlay fades off it */
 const FADE = 180;
 /** The xterm maps in over 100ms; photograph it once it has, or without it after WINDOW_WAIT */
@@ -107,13 +109,14 @@ async function photograph(el: HTMLElement): Promise<ImageBitmap> {
  * thing.
  *
  * The stage is drawn in a worker so the photo of the desktop, taken once the
- * stage is up, cannot stall it; where a worker cannot draw, it plays on the
+ * stage is up and drawing smoothly, cannot stall it; where a worker cannot draw, it plays on the
  * main thread with a boot glyph on the screen instead of the photo.
  *
  * Any key, click or tap skips it, and it never plays where it cannot or should
  * not: reduced motion, a hidden tab (background timers would stretch it to
  * minutes), no WebGL, or a connection or machine too slow to have the scene
- * in time. The console says which.
+ * in time. It fades out early on a machine that draws it too slowly to watch,
+ * and after PLAY_LIMIT whatever it is doing. The console says which.
  */
 export function MacBoot({ desktop, onDone }: Props) {
   const [Scene, setScene] = useState<ComponentType<MacSceneProps> | null>(null);
@@ -124,6 +127,9 @@ export function MacBoot({ desktop, onDone }: Props) {
   const [freeze, setFreeze] = useState<number | null>(null);
   const [fading, setFading] = useState(false);
   const done = useRef(false);
+  const leaving = useRef(false);
+  /* stops the worker's drawing, which in software starves the page the fade runs on */
+  const halt = useRef(() => {});
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   const readyRef = useRef(false);
@@ -136,12 +142,25 @@ export function MacBoot({ desktop, onDone }: Props) {
     onDoneRef.current(how);
   }, []);
 
-  const arrive = useCallback(() => {
-    setFading(true);
-    setTimeout(() => finish("played"), FADE);
-  }, [finish]);
-  const arriveRef = useRef(arrive);
-  arriveRef.current = arrive;
+  /** Fades the overlay off the desktop; whoever asks first says how the boot ended */
+  const leave = useCallback(
+    (how: BootEnd, why?: string) => {
+      if (done.current || leaving.current) return;
+      leaving.current = true;
+      if (why) console.warn(why);
+      if (how === "failed") halt.current();
+      setFading(true);
+      setTimeout(() => finish(how), FADE);
+    },
+    [finish],
+  );
+  const arrive = useCallback(() => leave("played"), [leave]);
+  const onPace = useCallback(
+    (smooth: boolean) => {
+      if (!smooth) leave("failed", "Intro cut: this machine draws the 3D scene too slowly.");
+    },
+    [leave],
+  );
 
   useEffect(() => {
     const hidden = document.visibilityState === "hidden";
@@ -168,6 +187,7 @@ export function MacBoot({ desktop, onDone }: Props) {
     };
 
     let worker: Worker | null = null;
+    halt.current = () => worker?.terminate();
     const canvas = canvasRef.current;
     if (canvas && offMainThread()) {
       try {
@@ -176,8 +196,10 @@ export function MacBoot({ desktop, onDone }: Props) {
         const w = worker;
         const send = (m: ToWorker, transfer: Transferable[] = []) => w.postMessage(m, transfer);
         w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
-          if (data.type === "ready") {
-            setReady(true);
+          if (data.type === "ready") setReady(true);
+          else if (data.type === "paced") {
+            onPace(data.smooth);
+            if (!data.smooth) return;
             // The stage is up and drawing on its own thread; the photo can take its half second now
             const el = desktop.current;
             if (el)
@@ -186,7 +208,7 @@ export function MacBoot({ desktop, onDone }: Props) {
                 // The screen keeps its boot glyph
                 (e) => console.warn("The desktop could not be photographed for the boot.", e),
               );
-          } else if (data.type === "arrive") arriveRef.current();
+          } else if (data.type === "arrive") arrive();
           else {
             console.warn("The boot scene could not be drawn in a worker.", data.message);
             w.terminate();
@@ -230,6 +252,9 @@ export function MacBoot({ desktop, onDone }: Props) {
       console.warn(`Intro skipped: the 3D scene was not ready in ${LOAD_LIMIT} ms.`);
       finish("failed");
     }, LOAD_LIMIT);
+    const long = setTimeout(() => {
+      if (frozen === null) leave("failed", `Intro cut: still playing after ${PLAY_LIMIT} ms.`);
+    }, PLAY_LIMIT);
     window.addEventListener("keydown", skip);
     window.addEventListener("pointerdown", skip);
     document.addEventListener("visibilitychange", onVis);
@@ -238,11 +263,12 @@ export function MacBoot({ desktop, onDone }: Props) {
       worker?.terminate();
       window.removeEventListener("resize", onResize);
       clearTimeout(slow);
+      clearTimeout(long);
       window.removeEventListener("keydown", skip);
       window.removeEventListener("pointerdown", skip);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [finish, desktop]);
+  }, [finish, leave, arrive, onPace, desktop]);
 
   const onReady = useCallback(() => setReady(true), []);
   const stageFailed = useCallback(
@@ -267,7 +293,7 @@ export function MacBoot({ desktop, onDone }: Props) {
         )}
         {Scene && (
           <StageGuard onFail={stageFailed}>
-            <Scene freeze={freeze} night={isNight()} onReady={onReady} onArrive={arrive} />
+            <Scene freeze={freeze} night={isNight()} onReady={onReady} onPace={onPace} onArrive={arrive} />
           </StageGuard>
         )}
       </div>

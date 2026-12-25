@@ -142,7 +142,7 @@ describe("MacBoot", () => {
     expect(scene.props).not.toBeNull();
     act(() => scene.props!.onReady());
     expect(document.body.textContent).toMatch(/press any key to skip/);
-    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await act(() => vi.advanceTimersByTimeAsync(4500));
     // Playing, so the load limit no longer applies; the scene ends it on arrival
     expect(onDone).not.toHaveBeenCalled();
     act(() => scene.props!.onArrive());
@@ -166,6 +166,9 @@ describe("MacBoot", () => {
     expect(taken).not.toHaveBeenCalled();
 
     act(() => w.say({ type: "ready" }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(taken).not.toHaveBeenCalled();
+    act(() => w.say({ type: "paced", smooth: true }));
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(taken).toHaveBeenCalledTimes(1);
     await act(async () => develop(document.createElement("canvas")));
@@ -174,6 +177,50 @@ describe("MacBoot", () => {
     act(() => w.say({ type: "arrive" }));
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(onDone).toHaveBeenCalledWith("played");
+  });
+
+  it("fades out, without photographing, on a machine that draws it too slowly", async () => {
+    gl(true);
+    workers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const taken = vi.fn(() => new Promise<HTMLCanvasElement>(() => {}));
+    photo.take = taken;
+    const onDone = boot(mappedDesktop());
+    const w = FakeWorker.last!;
+    act(() => w.say({ type: "ready" }));
+    act(() => w.say({ type: "paced", smooth: false }));
+    // the drawing stops at once, not when the fade ends: it is what holds the page up
+    expect(w.terminated).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(onDone).toHaveBeenCalledWith("failed");
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/too slowly/));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(taken).not.toHaveBeenCalled();
+  });
+
+  it("is gone by the clock even if the performance has not arrived", async () => {
+    gl(true);
+    workers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onDone = boot(mappedDesktop());
+    const w = FakeWorker.last!;
+    act(() => w.say({ type: "ready" }));
+    await act(() => vi.advanceTimersByTimeAsync(4900));
+    expect(onDone).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(onDone).toHaveBeenCalledWith("failed");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/after 5000 ms/));
+  });
+
+  it("holds a ?boot-at frame for as long as it is looked at", async () => {
+    gl(true);
+    workers();
+    window.history.replaceState(null, "", "/?boot-at=1");
+    const onDone = boot(mappedDesktop());
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    window.history.replaceState(null, "", "/");
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it("falls back to the main thread when the worker cannot draw", async () => {

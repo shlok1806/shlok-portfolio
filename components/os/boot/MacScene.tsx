@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { choreograph, PLUG_AIMED, type Pose } from "@/lib/boot/choreography";
+import { pace } from "@/lib/boot/pace";
 
 /*
  * "Macintosh Classic" by Charlie (creatureframe), CC-BY 3.0, via Poly Pizza,
@@ -57,6 +58,8 @@ export interface MacSceneProps {
   night: boolean;
   /** first frame drawn: the stage is loaded */
   onReady: () => void;
+  /** said once, a few frames on: whether this machine draws the stage fast enough to watch */
+  onPace: (smooth: boolean) => void;
   /** the camera is square on the glass and the screen fills the viewport */
   onArrive: () => void;
 }
@@ -394,7 +397,7 @@ export interface StageProps extends MacSceneProps {
   desktop: ImageBitmap | null;
 }
 
-export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: StageProps) {
+export function Stage({ freeze, night, onReady, onPace, onArrive, gltfScene, desktop }: StageProps) {
   const { camera, size, scene } = useThree();
   const aspect = size.width / size.height;
 
@@ -536,7 +539,7 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
   }, [glass]);
   useEffect(() => () => glass.tips.dispose(), [glass]);
 
-  const clock = useRef({ t: 0, frames: 0, arrived: false });
+  const clock = useRef({ t: 0, frames: 0, arrived: false, intervals: [] as number[], paced: false });
   const stage = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
   const tmp = useMemo(
     () => ({
@@ -560,6 +563,15 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     k.frames += 1;
     // The first frames compile shaders and upload the model; start the clock after them
     if (k.frames === 2) onReady();
+    if (!k.paced && k.frames > 1) {
+      if (k.frames > 2) k.intervals.push(dt);
+      // a held frame is for looking at, however long it takes to draw
+      const verdict = freeze !== null ? "smooth" : pace(k.intervals);
+      if (verdict) {
+        k.paced = true;
+        onPace(verdict === "smooth");
+      }
+    }
     if (k.frames > 2) k.t = freeze ?? k.t + Math.min(dt, MAX_STEP);
     show.timeline.time(Math.min(k.t, show.duration));
     const p: Pose = show.pose;

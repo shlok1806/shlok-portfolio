@@ -5,7 +5,8 @@
  * for half a second; drawn here, the plug keeps moving through it.
  *
  * Messages in: `init` with the transferred canvas, `desktop` with the photo,
- * `resize`. Out: `ready` on the first drawn frame, `arrive` when the camera
+ * `resize`. Out: `ready` on the first drawn frame, `paced` once the next few say whether this
+ * machine can keep up, `arrive` when the camera
  * is square on the glass, `error` when this browser cannot draw here.
  */
 import * as THREE from "three";
@@ -17,7 +18,10 @@ export type ToWorker =
   | { type: "desktop"; bitmap: ImageBitmap }
   | { type: "resize"; width: number; height: number };
 
-export type FromWorker = { type: "ready" } | { type: "arrive" } | { type: "error"; message: string };
+export type FromWorker =
+  | { type: "ready" }
+  | { type: "paced"; smooth: boolean }
+  | { type: "arrive" } | { type: "error"; message: string };
 
 declare const self: DedicatedWorkerGlobalScope;
 const post = (m: FromWorker) => self.postMessage(m);
@@ -52,6 +56,7 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
         freeze,
         night,
         onReady: () => post({ type: "ready" }),
+        onPace: (smooth) => post({ type: "paced", smooth }),
         onArrive: () => post({ type: "arrive" }),
       };
       draw();

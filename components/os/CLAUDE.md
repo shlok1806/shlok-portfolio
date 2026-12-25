@@ -133,6 +133,12 @@ Window lifecycle:
 
 The boot (`MacBoot.tsx`, `boot/`):
 
+- **Nobody waits on it.** `LOAD_LIMIT` covers a scene that never arrives,
+  `lib/boot/pace.ts` a machine that draws it too slowly, `PLAY_LIMIT` everything
+  else; each writes its reason to the console, and `?boot-at` turns them off.
+  The desktop is photographed only once the pace is known to be good, since the
+  photograph stalls a machine that draws in software.
+
 - **The Macintosh is `public/boot/macintosh.glb`,** the one the site had before the
   redesign. Shlok chose it over a redrawn case: relight it, never redraw it.
 - **The boot screen is the largest upright rectangle inside the model's screen,**
