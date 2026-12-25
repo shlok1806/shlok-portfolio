@@ -26,6 +26,7 @@ const BY_CODE: Record<string, Btn> = {
   Enter: "a",
   KeyZ: "b",
   KeyX: "b",
+  KeyB: "b",
 };
 
 /*
@@ -47,6 +48,7 @@ const BY_KEY: Record<string, Btn> = {
   enter: "a",
   z: "b",
   x: "b",
+  b: "b",
 };
 
 const buttonFor = (e: React.KeyboardEvent): Btn | undefined =>

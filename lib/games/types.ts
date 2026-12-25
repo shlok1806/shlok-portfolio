@@ -40,14 +40,12 @@ export type Emit = (name: SfxName) => void;
 export type SfxName =
   | "move"
   | "rotate"
-  | "lock"
   | "line"
-  | "tetris"
+  | "brick"
   | "eat"
   | "flap"
   | "point"
   | "bounce"
-  | "brick"
   | "hurt"
   | "over";
 
@@ -58,7 +56,7 @@ export interface Game {
   readonly score: number;
   /** set once, when the run is finished */
   readonly over: boolean;
-  /** the rest of the state line, e.g. "level 3  lines 24" */
+  /** the rest of the state line, e.g. "level 3  lives 2" */
   readonly hud: string;
 }
 

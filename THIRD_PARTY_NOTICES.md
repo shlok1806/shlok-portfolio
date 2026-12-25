@@ -51,6 +51,41 @@ The PR that adds an adapted file adds its row here.
 | `components/os/applets/Tray.tsx` | `components/widgets/battery-face-widget.tsx`, `wifi-toggle-widget.tsx` |
 | `components/os/apps/ScreenFrame.tsx` | `components/mockups/laptop-mockup-card.tsx`, `phone-mockup-card.tsx` |
 
+## 2048
+
+The rules of the 2048 game in `lib/games/g2048.ts` are adapted from
+[2048](https://github.com/gabrielecirulli/2048) at commit `478b6ec`
+(`js/grid.js`, `js/tile.js`, `js/game_manager.js`), MIT License, copyright (c) 2014
+Gabriele Cirulli. Only the game logic is taken; the font and styles are not.
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014 Gabriele Cirulli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+| In this repo | Source in gabrielecirulli/2048 |
+| --- | --- |
+| `lib/games/g2048.ts` | `js/grid.js`, `js/tile.js`, `js/game_manager.js` |
+
 ## Fonts
 
 Both fonts are in `app/fonts`, under the SIL Open Font License 1.1. The license

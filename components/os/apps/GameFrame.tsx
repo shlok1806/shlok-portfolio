@@ -181,9 +181,14 @@ export function GameFrame({ def }: { def: GameDef }) {
                 </div>
                 <Key btn="right" label="→" />
               </div>
-              <div className={`ml-auto flex gap-1 ${def.id === "tetris" ? "w-[160px]" : "w-[104px]"}`}>
-                {def.id === "tetris" && <Key btn="b" label="↺" />}
-                <Key btn="a" label={def.id === "tetris" ? "DROP" : "GO"} wide />
+              <div className="ml-auto flex gap-1">
+                <div className="w-[104px]">
+                  {def.id === "2048" ? (
+                    <Key btn="b" label="UNDO" wide />
+                  ) : (
+                    <Key btn="a" label="GO" wide />
+                  )}
+                </div>
               </div>
             </>
           )}
