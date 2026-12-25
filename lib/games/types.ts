@@ -91,7 +91,7 @@ export interface GameDef {
   pad: "dpad" | "lr" | "tap" | "flag" | "none";
   /** the field's w and h swap in a frame taller than wide, and the game gets `upright` */
   turns?: boolean;
-  /** fewer points is a better score */
+  /** the score counts tries, so fewer is better; the frame says so */
   lowest?: boolean;
   /** called once when the runner mounts, to fetch what the game will draw */
   preload?(): void;

@@ -270,8 +270,10 @@ export function GameFrame({ def }: { def: GameDef }) {
 
               {state === "over" && (
                 <p className="mt-2 text-ui text-muted-foreground">
-                  You scored <b className="text-secondary-foreground">{score}</b>
-                  {record ? " - a new record." : `. Best is ${best}.`}
+                  {lowest ? "Done in " : "You scored "}
+                  <b className="text-secondary-foreground">{score}</b>
+                  {lowest && " tries"}
+                  {record ? ` - a new ${lowest ? "best" : "record"}.` : `. Best is ${best}.`}
                 </p>
               )}
 
@@ -344,11 +346,11 @@ export function GameFrame({ def }: { def: GameDef }) {
       {/* Tabular throughout: the score, and the HUD beside it, change every few frames */}
       <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-1.5 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
         <span className="shrink-0 text-secondary-foreground">
-          SCORE <b>{digits(score)}</b>
+          {lowest ? "TRIES" : "SCORE"} <b>{lowest ? score : digits(score)}</b>
         </span>
         {!touch &&
           (lowest ? (
-            <span className="shrink-0">BEST {best > 0 ? digits(best) : "-----"}</span>
+            <span className="shrink-0">BEST {best > 0 ? best : "-"}</span>
           ) : (
             <span className="shrink-0">HI {digits(best)}</span>
           ))}

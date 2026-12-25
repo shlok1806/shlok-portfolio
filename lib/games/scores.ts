@@ -35,7 +35,11 @@ export function writeBest(id: string, score: number, lowest = false): number {
   listeners.forEach((fn) => fn());
   // A first score is just a score; beating one that stood is worth a notice
   if (best > 0)
-    notify("ok", "New high score", `${id}: ${Math.floor(score)}, ${lowest ? "down" : "up"} from ${best}`);
+    notify(
+      "ok",
+      lowest ? "New best" : "New high score",
+      `${id}: ${Math.floor(score)}${lowest ? " tries, down" : ", up"} from ${best}`,
+    );
   return Math.floor(score);
 }
 
