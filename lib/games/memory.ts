@@ -8,7 +8,7 @@
  * so the tests can drive them; MemoryCabinet below is the cabinet around them.
  */
 import { prefersReducedMotion } from "@/hooks/useReducedMotion";
-import type { Emit, GameDef, GameInput, Palette, SfxName, TapGame } from "./types";
+import type { Emit, GameInput, Palette, SfxName, TapGame } from "./types";
 
 export interface Card {
   name: string;
@@ -327,24 +327,8 @@ class MemoryCabinet implements MemoryGame {
   }
 }
 
-export const MEMORY: GameDef = {
-  id: "memory",
-  title: "memory",
-  blurb: "Turn two cards a try, match all six pairs.",
-  controls: "Click, or arrows to move and Space to turn a card",
-  w: COLS * CELL,
-  h: ROWS * CELL,
-  turns: true,
-  lowest: true,
-  devicePixels: true,
-  // a thin frame, so a phone gets more of the table
-  bezel: 4,
-  winW: 560,
-  // 4 (bezel) + 186 * 2 + 3 (ring) = 379 each way, drawn at exactly 2x
-  winH: 560,
-  pad: "none",
-  preload: () => {
-    for (let i = 0; i < PAIRS; i++) picture(i);
-  },
-  create: () => new MemoryCabinet(),
+export const preload = () => {
+  for (let i = 0; i < PAIRS; i++) picture(i);
 };
+
+export const create = (): MemoryGame => new MemoryCabinet();

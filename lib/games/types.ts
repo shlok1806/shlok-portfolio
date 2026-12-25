@@ -7,7 +7,7 @@
  * one - the runner letterboxes a fixed logical field into whatever it is given.
  */
 
-export type Btn = "up" | "down" | "left" | "right" | "a" | "b";
+export type Btn = "up" | "down" | "left" | "right" | "a" | "b" | "hint";
 
 export interface GameInput {
   /** true for as long as the control is down */
@@ -40,11 +40,8 @@ export type Emit = (name: SfxName) => void;
 export type SfxName =
   | "move"
   | "rotate"
-  | "line"
   | "brick"
-  | "flap"
   | "point"
-  | "bounce"
   | "hurt"
   | "over";
 
@@ -70,7 +67,22 @@ export interface TapGame extends Game {
   tap(x: number, y: number, flag: boolean): void;
 }
 
-export interface GameDef {
+export type PointerKind = "down" | "move" | "up" | "cancel";
+
+/** A cabinet whose pieces are dragged: the pointer from press to release, in field units. */
+export interface DragGame extends Game {
+  pointer(kind: PointerKind, x: number, y: number): void;
+}
+
+/** What a cabinet's own module provides; it is loaded only when the arcade needs it. */
+export interface Cabinet {
+  create(): Game;
+  /** called once when the runner mounts, to fetch what the game will draw */
+  preload?(): void;
+}
+
+/** A cabinet as the desktop lists it, without its code. */
+export interface GameEntry {
   id: string;
   title: string;
   /** one line in the launcher */
@@ -87,13 +99,16 @@ export interface GameDef {
   bezel?: number;
   winW: number;
   winH: number;
-  /** which on-screen controls a touch device gets */
-  pad: "dpad" | "lr" | "tap" | "flag" | "none";
+  /** the desktop shapes the window to the board instead: as tall as fits, no wider than the board needs */
+  snug?: boolean;
+  /** which on-screen controls a touch device gets; "cards" (undo, hint) shows with a mouse too */
+  pad: "dpad" | "tap" | "flag" | "cards" | "none";
   /** the field's w and h swap in a frame taller than wide, and the game gets `upright` */
   turns?: boolean;
   /** the score counts tries, so fewer is better; the frame says so */
   lowest?: boolean;
-  /** called once when the runner mounts, to fetch what the game will draw */
-  preload?(): void;
-  create(): Game;
+  load(): Promise<Cabinet>;
 }
+
+/** A cabinet with its code loaded, ready to play. */
+export type GameDef = Omit<GameEntry, "load"> & Cabinet;

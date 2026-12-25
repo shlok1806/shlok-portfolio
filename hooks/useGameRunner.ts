@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readPalette } from "@/lib/games/palette";
 import { readBest, writeBest } from "@/lib/games/scores";
-import type { Btn, Emit, Game, GameDef, GameInput, Palette, SfxName, TapGame } from "@/lib/games/types";
+import type { Btn, DragGame, Emit, Game, GameDef, GameInput, Palette, SfxName, TapGame } from "@/lib/games/types";
 import { playSfx } from "@/lib/sfx";
 
 export type RunState = "idle" | "playing" | "paused" | "over";
@@ -27,6 +27,7 @@ const BY_CODE: Record<string, Btn> = {
   KeyZ: "b",
   KeyX: "b",
   KeyB: "b",
+  KeyH: "hint",
 };
 
 /*
@@ -49,6 +50,7 @@ const BY_KEY: Record<string, Btn> = {
   z: "b",
   x: "b",
   b: "b",
+  h: "hint",
 };
 
 const buttonFor = (e: React.KeyboardEvent): Btn | undefined =>
@@ -157,6 +159,12 @@ export function useGameRunner(def: GameDef) {
   const tapGame = useCallback((): (TapGame & Game) | null => {
     const g = gameRef.current;
     return g && "tap" in g ? (g as TapGame & Game) : null;
+  }, []);
+
+  /** The running game, when its pieces are dragged (solitaire). */
+  const dragGame = useCallback((): DragGame | null => {
+    const g = gameRef.current;
+    return g && "pointer" in g ? (g as DragGame) : null;
   }, []);
 
   /**
@@ -391,5 +399,6 @@ export function useGameRunner(def: GameDef) {
     onBlur,
     toField,
     tapGame,
+    dragGame,
   };
 }

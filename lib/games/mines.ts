@@ -9,11 +9,11 @@
  * so the tests can drive them; MinesCabinet below is the cabinet around them.
  */
 import { drawText, GLYPH_H, textWidth } from "./pixelfont";
-import type { Emit, Game, GameDef, GameInput, Palette, SfxName } from "./types";
+import type { Emit, Game, GameInput, Palette, SfxName } from "./types";
 
 export const COLS = 9;
 export const ROWS = 9;
-export const MINES = 10;
+export const MINES = 8;
 
 /** Cells are indexed row by row, 0 to 80. */
 export interface Board {
@@ -88,7 +88,9 @@ function settle(board: Board, open: boolean[]): Board {
 function layMines(first: number, rand: () => number): boolean[] {
   const mine = Array(SIZE).fill(false);
   const pool: number[] = [];
-  for (let i = 0; i < SIZE; i++) if (i !== first) pool.push(i);
+  // none on the first cell or next to it, so the first open always clears an area
+  const clear = new Set([first, ...neighbours(first)]);
+  for (let i = 0; i < SIZE; i++) if (!clear.has(i)) pool.push(i);
   for (let k = 0; k < MINES; k++) {
     const j = k + Math.floor(rand() * (pool.length - k));
     [pool[k], pool[j]] = [pool[j], pool[k]];
@@ -325,18 +327,4 @@ function pix(g: CanvasRenderingContext2D, rows: string[], x: number, y: number, 
   });
 }
 
-export const MINES_GAME: GameDef = {
-  id: "mines",
-  title: "mines",
-  blurb: "Open every safe cell, flag the ten mines.",
-  controls: "Click opens, right click flags, double click a fully flagged number opens the rest; arrows, Space, B",
-  w: W,
-  h: H,
-  devicePixels: true,
-  // a thin frame, so a phone gets 40px cells instead of 35
-  bezel: 4,
-  winW: 560,
-  winH: 530,
-  pad: "flag",
-  create: () => new MinesCabinet(),
-};
+export const create = (): MinesGame => new MinesCabinet();

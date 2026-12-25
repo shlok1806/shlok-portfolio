@@ -20,11 +20,11 @@ import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { armAudio, playSfx } from "@/lib/sfx";
 import { APPS, DESKTOP_APPS, MENU_APPS, appById } from "@/lib/os/registry";
 import { LINKS, PROJECTS } from "@/lib/content";
-import { GAMES } from "@/lib/games/registry";
+import { gameById, GAMES } from "@/lib/games/registry";
 import { notify } from "@/lib/os/notify";
 import { NO_REACH, cornerReach } from "@/lib/os/cornerReach";
 import { layoutIcons, nearestFree, type IconPos } from "@/lib/os/iconLayout";
-import { freeSpot } from "@/lib/os/freeSpot";
+import { boardSpot, freeSpot } from "@/lib/os/freeSpot";
 import { copyText } from "@/lib/os/clipboard";
 import { saveFile } from "@/lib/os/download";
 import { event } from "@/lib/analytics";
@@ -533,7 +533,12 @@ export function Desktop() {
       const taken = shownRef.current.filter((w) => !w.minimized);
       const grow = isBigScreen() ? BIG_SCALE : 1;
       const sized = { ...opts, w: opts.w * grow, h: opts.h * grow };
-      return wmOpen({ ...sized, at: freeSpot(sized, taken, desktopArea(panelRef.current, safeRef.current), iconsEndRef.current) });
+      const area = desktopArea(panelRef.current, safeRef.current);
+      const game = opts.appId === "game" ? gameById(opts.arg) : undefined;
+      const at = game?.snug
+        ? boardSpot({ w: game.w, h: game.h, bezel: game.bezel!, keys: game.pad === "cards" }, area, window.devicePixelRatio, grow)
+        : freeSpot(sized, taken, area, iconsEndRef.current);
+      return wmOpen({ ...sized, at });
     },
     [wmOpen],
   );
