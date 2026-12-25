@@ -1001,7 +1001,7 @@ export function Desktop() {
         {announcement}
       </div>
       <ZoomOutline />
-      {phase === "boot" && <MacBoot desktop={rootRef} onDone={bootDone} />}
+      {phase === "boot" && <MacBoot onDone={bootDone} />}
       {phase === "on" && <CrtPowerOn onDone={powerDone} />}
       {phase === "up" && !idle && palsFit && <DeskPals theme={preset.id} />}
       {idle && <Screensaver label="ShlokOS" onWake={() => setIdle(false)} />}

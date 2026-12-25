@@ -14,11 +14,9 @@
   },
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "^2.1.24",
-    "@react-three/fiber": "^8.18.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "gsap": "^3.15.0",
-    "modern-screenshot": "^4.7.0",
     "next": "14.2.35",
     "next-themes": "^0.4.6",
     "piixpal": "^0.4.0",

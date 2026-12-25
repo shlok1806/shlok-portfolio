@@ -1,8 +1,9 @@
 "use client";
 
-import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
-import type { MacSceneProps } from "./boot/MacScene";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Scene, SceneView } from "./boot/scene";
 import type { FromWorker, ToWorker } from "./boot/scene.worker";
+import { cellGrid } from "@/lib/boot/cells";
 import { PROFILE } from "@/lib/content";
 import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
@@ -13,43 +14,24 @@ import { useCoarsePointer } from "@/hooks/useCoarsePointer";
  * the desktop's own bundle does not carry them. Not next/dynamic: it
  * suspends, and React delays revealing a resolved Suspense boundary.
  */
-const loadScene = () => import("./boot/MacScene").then((m) => m.loadMacScene());
+const loadScene = () => import("./boot/scene");
 
 /** How long a slow connection or machine may keep a visitor looking at black before the desktop just appears */
 const LOAD_LIMIT = 4000;
 /** The longest the overlay stays up, however far the performance has got */
 const PLAY_LIMIT = 5000;
-/** The last frame is the desktop at 1:1; the overlay fades off it */
+/** The last frame is the bare stage; the overlay fades off the desktop */
 const FADE = 180;
-/** The xterm maps in over 100ms; photograph it once it has, or without it after WINDOW_WAIT */
-const MAPPED = 150;
-const WINDOW_WAIT = 2500;
 
 export type BootEnd = "played" | "skipped" | "failed";
 
 interface Props {
-  /** the running desktop underneath, to photograph for the screen */
-  desktop: RefObject<HTMLElement>;
   onDone: (how: BootEnd) => void;
 }
 
 function webgl(): boolean {
   const c = document.createElement("canvas");
   return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
-}
-
-/** The stage on the main thread throws into React when it cannot draw; without this the whole page would go */
-class StageGuard extends Component<{ onFail: (e: unknown) => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(e: unknown) {
-    this.props.onFail(e);
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
 
 /**
@@ -61,8 +43,11 @@ function frozenAt(): number | null {
   return v === null || Number.isNaN(Number(v)) ? null : Number(v);
 }
 
-/** Whether the visitor chose Night; the head's script has put it on <html> before this runs */
-const isNight = () => document.documentElement.classList.contains("night");
+/** The theme's own colors: the room, the case, the cord and what is lit; the head's script has put the theme on <html> before this runs */
+function colors(): string[] {
+  const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return [`hsl(${token("--ink")})`, token("--icon-chrome"), token("--icon-steel"), token("--icon-sun")];
+}
 
 /** Whether the stage can be drawn in a worker: a canvas that can hand itself over, and a worker to take it */
 function offMainThread(): boolean {
@@ -70,47 +55,13 @@ function offMainThread(): boolean {
 }
 
 /**
- * The desktop as a picture, for the Macintosh's screen. Rasterising it holds
- * the main thread for half a second, which is why only the worker's stage
- * gets one. It waits for the first window to finish mapping in: until then
- * the window is only an outline, and its frame and contents are not drawn.
- */
-async function photograph(el: HTMLElement): Promise<ImageBitmap> {
-  const since = performance.now();
-  // A window mounts at once but stays hidden while its zoom outline draws
-  const mapped = () =>
-    Array.from(el.querySelectorAll<HTMLElement>("[data-window]")).some(
-      (w) => getComputedStyle(w).visibility !== "hidden",
-    );
-  while (!mapped() && performance.now() - since < WINDOW_WAIT) await new Promise((r) => setTimeout(r, 50));
-  await document.fonts.ready;
-  await new Promise((r) => setTimeout(r, MAPPED));
-  const { domToCanvas } = await import("modern-screenshot");
-  const shot = await domToCanvas(el, {
-    scale: Math.min(window.devicePixelRatio || 1, 2),
-    width: el.clientWidth,
-    height: el.clientHeight,
-    /*
-     * The copy is drawn fresh, so any CSS animation on it starts over - and a
-     * window's map-in starts at opacity 0. Everything in the photo is shown as
-     * it has already finished arriving.
-     */
-    onCloneEachNode: (node) => {
-      if (node instanceof HTMLElement || node instanceof SVGElement) node.style.animation = "none";
-    },
-  });
-  return createImageBitmap(shot);
-}
-
-/**
  * The boot, as an overlay over a desktop that is already running: a Macintosh
- * on a dark stage gets plugged in and powers up showing that desktop, then the
- * camera goes in through the glass and the overlay steps away to the real
- * thing.
+ * on a dark stage, drawn in characters, gets plugged in and powers up to a
+ * prompt, then the camera goes in through the glass and the overlay steps away
+ * to the real thing.
  *
- * The stage is drawn in a worker so the photo of the desktop, taken once the
- * stage is up and drawing smoothly, cannot stall it; where a worker cannot draw, it plays on the
- * main thread with a boot glyph on the screen instead of the photo.
+ * The stage is drawn in a worker, so that the desktop starting up cannot stall
+ * it; where a worker cannot draw, it plays on the main thread.
  *
  * Any key, click or tap skips it, and it never plays where it cannot or should
  * not: reduced motion, a hidden tab (background timers would stretch it to
@@ -118,13 +69,9 @@ async function photograph(el: HTMLElement): Promise<ImageBitmap> {
  * in time. It fades out early on a machine that draws it too slowly to watch,
  * and after PLAY_LIMIT whatever it is doing. The console says which.
  */
-export function MacBoot({ desktop, onDone }: Props) {
-  const [Scene, setScene] = useState<ComponentType<MacSceneProps> | null>(null);
-  const [ready, setReady] = useState(false);
-  /* the worker's canvas; unmounted once the stage falls back to the main thread */
-  const [offMain, setOffMain] = useState(true);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [freeze, setFreeze] = useState<number | null>(null);
+export function MacBoot({ onDone }: Props) {
+  /* the canvas is made here, not by React: once handed to a worker it cannot be drawn on again */
+  const host = useRef<HTMLDivElement>(null);
   const [fading, setFading] = useState(false);
   const done = useRef(false);
   const leaving = useRef(false);
@@ -132,8 +79,6 @@ export function MacBoot({ desktop, onDone }: Props) {
   const halt = useRef(() => {});
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
-  const readyRef = useRef(false);
-  readyRef.current = ready;
   const touch = useCoarsePointer();
 
   const finish = useCallback((how: BootEnd) => {
@@ -154,14 +99,6 @@ export function MacBoot({ desktop, onDone }: Props) {
     },
     [finish],
   );
-  const arrive = useCallback(() => leave("played"), [leave]);
-  const onPace = useCallback(
-    (smooth: boolean) => {
-      if (!smooth) leave("failed", "Intro cut: this machine draws the 3D scene too slowly.");
-    },
-    [leave],
-  );
-
   useEffect(() => {
     const hidden = document.visibilityState === "hidden";
     if (prefersReducedMotion() || hidden) {
@@ -174,81 +111,100 @@ export function MacBoot({ desktop, onDone }: Props) {
     }
 
     let live = true;
+    let ready = false;
     const frozen = frozenAt();
-    setFreeze(frozen);
-    const onMain = () => {
-      if (!live) return;
-      setOffMain(false);
-      loadScene().then(
-        (S) => live && setScene(() => S),
-        // The load limit ends the boot
-        (e) => console.warn("The boot scene did not load.", e),
-      );
+    const view = () => ({ width: window.innerWidth, height: window.innerHeight, pixelRatio: window.devicePixelRatio || 1 });
+    /* the canvas holds one pixel to a dot of a glyph: scaled up by a whole number of device pixels, unsmoothed */
+    const fit = (canvas: HTMLCanvasElement) => {
+      const { width, height, pixelRatio } = view();
+      const grid = cellGrid(width, height, pixelRatio);
+      canvas.style.width = `${(grid.cols * grid.cellWidth) / pixelRatio}px`;
+      canvas.style.height = `${(grid.rows * grid.cellHeight) / pixelRatio}px`;
+    };
+    const newCanvas = () => {
+      const canvas = document.createElement("canvas");
+      canvas.className = "absolute left-0 top-0 max-w-none [image-rendering:pixelated]";
+      fit(canvas);
+      host.current!.replaceChildren(canvas);
+      return canvas;
+    };
+    const onPace = (smooth: boolean) => {
+      if (!smooth) leave("failed", "Intro cut: this machine draws the 3D scene too slowly.");
     };
 
     let worker: Worker | null = null;
-    halt.current = () => worker?.terminate();
-    const canvas = canvasRef.current;
-    if (canvas && offMainThread()) {
+    let scene: Scene | null = null;
+    halt.current = () => {
+      worker?.terminate();
+      scene?.stop();
+      worker = scene = null;
+    };
+
+    const onMain = () => {
+      if (!live) return;
+      const stage: SceneView = { canvas: newCanvas(), ...view(), freeze: frozen, colors: colors() };
+      loadScene()
+        .then(({ startScene }) =>
+          startScene(stage, {
+            ready: () => (ready = true),
+            pace: onPace,
+            arrive: () => leave("played"),
+            fail: (e) => {
+              console.warn("Intro skipped: the 3D scene could not be drawn.", e);
+              finish("failed");
+            },
+          }),
+        )
+        .then((s) => {
+          if (live && !done.current) scene = s;
+          else s.stop();
+        })
+        // The load limit ends the boot
+        .catch((e) => console.warn("The boot scene did not load.", e));
+    };
+
+    const fallBack = (why: string, e: unknown) => {
+      console.warn(why, e);
+      worker?.terminate();
+      worker = null;
+      onMain();
+    };
+
+    if (offMainThread()) {
       try {
-        const offscreen = canvas.transferControlToOffscreen();
-        worker = new Worker(new URL("./boot/scene.worker.tsx", import.meta.url));
-        const w = worker;
-        const send = (m: ToWorker, transfer: Transferable[] = []) => w.postMessage(m, transfer);
-        w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
-          if (data.type === "ready") setReady(true);
-          else if (data.type === "paced") {
-            onPace(data.smooth);
-            if (!data.smooth) return;
-            // The stage is up and drawing on its own thread; the photo can take its half second now
-            const el = desktop.current;
-            if (el)
-              photograph(el).then(
-                (bitmap) => live && send({ type: "desktop", bitmap }, [bitmap]),
-                // The screen keeps its boot glyph
-                (e) => console.warn("The desktop could not be photographed for the boot.", e),
-              );
-          } else if (data.type === "arrive") arrive();
-          else {
-            console.warn("The boot scene could not be drawn in a worker.", data.message);
-            w.terminate();
-            worker = null;
-            onMain();
-          }
+        const offscreen = newCanvas().transferControlToOffscreen();
+        worker = new Worker(new URL("./boot/scene.worker.ts", import.meta.url));
+        const send = (m: ToWorker, transfer: Transferable[] = []) => worker?.postMessage(m, transfer);
+        worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+          if (data.type === "ready") ready = true;
+          else if (data.type === "paced") onPace(data.smooth);
+          else if (data.type === "arrive") leave("played");
+          else fallBack("The boot scene could not be drawn in a worker.", data.message);
         };
-        w.onerror = (e) => {
+        worker.onerror = (e) => {
           // A skip stops the worker while it is still loading; that is not a failure
-          if (!live) return;
-          console.warn("The boot worker stopped.", e?.message);
-          w.terminate();
-          worker = null;
-          onMain();
+          if (live && !done.current) fallBack("The boot worker stopped.", e?.message);
         };
-        send(
-          {
-            type: "init",
-            canvas: offscreen,
-            width: window.innerWidth,
-            height: window.innerHeight,
-            pixelRatio: window.devicePixelRatio || 1,
-            freeze: frozen,
-            night: isNight(),
-          },
-          [offscreen],
-        );
+        send({ type: "init", canvas: offscreen, ...view(), freeze: frozen, colors: colors() }, [offscreen]);
       } catch (e) {
-        console.warn("The boot worker could not start.", e);
-        worker = null;
-        onMain();
+        fallBack("The boot worker could not start.", e);
       }
     } else onMain();
-    const onResize = () =>
-      worker?.postMessage({ type: "resize", width: window.innerWidth, height: window.innerHeight } satisfies ToWorker);
+
+    const onResize = () => {
+      const { width, height, pixelRatio } = view();
+      fit(host.current!.querySelector("canvas")!);
+      worker?.postMessage({ type: "resize", width, height, pixelRatio } satisfies ToWorker);
+      scene?.resize(width, height, pixelRatio);
+    };
     window.addEventListener("resize", onResize);
-    const skip = () => finish("skipped");
+    const skip = () => {
+      halt.current();
+      finish("skipped");
+    };
     const onVis = () => document.visibilityState === "hidden" && skip();
     const slow = setTimeout(() => {
-      if (readyRef.current || frozen !== null) return;
+      if (ready || frozen !== null) return;
       console.warn(`Intro skipped: the 3D scene was not ready in ${LOAD_LIMIT} ms.`);
       finish("failed");
     }, LOAD_LIMIT);
@@ -260,7 +216,7 @@ export function MacBoot({ desktop, onDone }: Props) {
     document.addEventListener("visibilitychange", onVis);
     return () => {
       live = false;
-      worker?.terminate();
+      halt.current();
       window.removeEventListener("resize", onResize);
       clearTimeout(slow);
       clearTimeout(long);
@@ -268,35 +224,14 @@ export function MacBoot({ desktop, onDone }: Props) {
       window.removeEventListener("pointerdown", skip);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [finish, leave, arrive, onPace, desktop]);
-
-  const onReady = useCallback(() => setReady(true), []);
-  const stageFailed = useCallback(
-    (e: unknown) => {
-      console.warn("Intro skipped: the 3D scene could not be drawn.", e);
-      finish("failed");
-    },
-    [finish],
-  );
+  }, [finish, leave]);
 
   return (
     <div
       className="fixed inset-0 z-[300] bg-[hsl(var(--ink))]"
       style={fading ? { animation: `crt-line ${FADE}ms steps(3) both` } : undefined}
     >
-      <div aria-hidden>
-        {offMain && (
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 h-full w-full"
-          />
-        )}
-        {Scene && (
-          <StageGuard onFail={stageFailed}>
-            <Scene freeze={freeze} night={isNight()} onReady={onReady} onPace={onPace} onArrive={arrive} />
-          </StageGuard>
-        )}
-      </div>
+      <div aria-hidden ref={host} className="absolute inset-0 overflow-hidden" />
 
       {/* The colors of the drawn things, light on the dark room, whichever theme comes up afterwards. */}
       {!fading && (

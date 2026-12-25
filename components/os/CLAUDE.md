@@ -136,16 +136,13 @@ The boot (`MacBoot.tsx`, `boot/`):
 - **Nobody waits on it.** `LOAD_LIMIT` covers a scene that never arrives,
   `lib/boot/pace.ts` a machine that draws it too slowly, `PLAY_LIMIT` everything
   else; each writes its reason to the console, and `?boot-at` turns them off.
-  The desktop is photographed only once the pace is known to be good, since the
-  photograph stalls a machine that draws in software.
-
 - **The Macintosh is `public/boot/macintosh.glb`,** the one the site had before the
-  redesign. Shlok chose it over a redrawn case: relight it, never redraw it.
-- **The boot screen is the largest upright rectangle inside the model's screen,**
-  whose top and bottom are pointed; the two points are drawn as bezel, so the
-  screen reads as a rectangle. It loses its reflection on the way in and must end exactly on the live
-  desktop: after a change to the camera or the screen, compare `?boot-at=2.25`
-  with the desktop itself.
+  redesign. Shlok chose it over a redrawn case: never redraw it.
+- **It is drawn in characters.** `boot/scene.ts` draws the model small, a few
+  samples to a cell and no lights, `lib/boot/cells.ts` picks each cell's character
+  and `lib/boot/glyphs.ts` holds their bitmaps, so no font or machine changes them.
+  The colors are theme tokens read on the main thread and handed to the worker.
+  The characters fade out as the camera goes into the glass.
 
 Anything adapted from opensourceui.in follows
 `docs/adr/0001-vendor-opensourceui-through-the-token-layer.md` and carries the
