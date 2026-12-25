@@ -488,7 +488,8 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     );
     rimRef.current!.position.copy(glass.center).addScaledVector(glass.normal, 0.0005);
     rimRef.current!.quaternion.copy(g.quaternion);
-    glowRef.current!.position.copy(glass.center).addScaledVector(glass.normal, 0.08);
+    // just behind the glass, so it lights the bezel without showing as a dot in its own screen
+    glowRef.current!.position.copy(glass.center).addScaledVector(glass.normal, -0.01);
   }, [glass]);
   useEffect(() => () => glass.tips.dispose(), [glass]);
 
