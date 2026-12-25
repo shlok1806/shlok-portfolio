@@ -140,7 +140,7 @@ The boot (`MacBoot.tsx`, `boot/`):
   redesign. Shlok chose it over a redrawn case: never redraw it.
 - **It is drawn in characters.** `boot/scene.ts` draws the model small, a few
   samples to a cell and no lights, `lib/boot/cells.ts` picks each cell's character
-  and `lib/boot/glyphs.ts` holds their bitmaps, so no font or machine changes them.
+  and `lib/ascii/glyphs.ts` holds their bitmaps, so no font or machine changes them.
   The colors are theme tokens read on the main thread and handed to the worker.
   The characters fade out as the camera goes into the glass.
 

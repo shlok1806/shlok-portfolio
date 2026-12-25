@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cellChar, cellGrid, CHARS, lastZoom, SAMPLE } from "@/lib/boot/cells";
 import { choreograph, PLUG_AIMED } from "@/lib/boot/choreography";
-import { GLYPHS } from "@/lib/boot/glyphs";
+import { GLYPHS } from "@/lib/ascii/glyphs";
 import { pace } from "@/lib/boot/pace";
 
 /*

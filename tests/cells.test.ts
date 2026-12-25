@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cellChar, cellGrid, CHARS, lastZoom, RAMP, SAMPLE } from "@/lib/boot/cells";
 import { choreograph } from "@/lib/boot/choreography";
-import { GLYPHS } from "@/lib/boot/glyphs";
+import { GLYPHS } from "@/lib/ascii/glyphs";
 
 /* A cell's samples, row by row from the top; -1 is empty, 0..1 is how bright */
 const COUNT = SAMPLE.x * SAMPLE.y;
