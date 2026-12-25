@@ -403,6 +403,23 @@
   }
 }
 
+/*
+ * One step up on a wide, tall window (lib/os/bigScreen.ts asks the same
+ * question): type and the rem spacing by a quarter, and the frame with them.
+ */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  html {
+    font-size: 125%;
+  }
+  :root {
+    --title-h: 44px;
+    --bar-h: 64px;
+  }
+  .bar .bar-key {
+    height: 48px;
+  }
+}
+
 /* The older ones have no outline, a thinner key and their own shadow */
 .tango, .twm {
   color-scheme: light;

@@ -77,7 +77,7 @@ Experience is the model for a document: where, role, dates, then the lines, in o
 
 ## Icons
 
-Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop, 32 in menus and on the bar. The cat and the duck stand on the bar's edge with their whole feet in view. Light from the upper left, and two outlines: `--icon-ink` inside, `--icon-edge` outside, so an icon stands out on any part of the photo. Signs on keys are 8 by 8 in one color (`SIGNS` in `lib/os/icons.tsx`). The wallpaper shows at a whole multiple of its size, clean, without a dither: 2 CSS pixels up to 2560 wide, 3 beyond. It fills the desktop at every size, with a tall cut for a screen held upright.
+Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop, 32 in menus and on the bar. On a window of 2200 by 1200 and up the desktop grows one step (`lib/os/bigScreen.ts`): icons to 96 px, type and new windows by a quarter, and the bar and title bars with them. The cat and the duck stand on the bar's edge with their whole feet in view. Light from the upper left, and two outlines: `--icon-ink` inside, `--icon-edge` outside, so an icon stands out on any part of the photo. Signs on keys are 8 by 8 in one color (`SIGNS` in `lib/os/icons.tsx`). The wallpaper shows at a whole multiple of its size, clean, without a dither: 2 CSS pixels up to 2560 wide, 3 beyond. It fills the desktop at every size, with a tall cut for a screen held upright.
 
 ## Motion
 

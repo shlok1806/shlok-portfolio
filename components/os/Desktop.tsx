@@ -33,7 +33,8 @@ import { WALLPAPERS, shownWallpaper, wallpaperStyle } from "@/lib/os/wallpapers"
 import { Spotlight } from "./Spotlight";
 import { NOTICE_REACH, NotificationTray } from "./Notifications";
 import { MacBoot, type BootEnd } from "./MacBoot";
-import { DesktopIcon, ICON_H, ICON_PITCH, ICON_W, LABEL_LINE_H, labelLines } from "./DesktopIcon";
+import { DesktopIcon, iconBox, labelLines } from "./DesktopIcon";
+import { BIG_H, BIG_SCALE, BIG_W, isBigScreen } from "@/lib/os/bigScreen";
 import { RootMenu } from "./RootMenu";
 import { Screensaver } from "./Screensaver";
 import { Window } from "./Window";
@@ -72,6 +73,8 @@ export function Desktop() {
   const [iconPos, setIconPos] = useState<Record<string, IconPos>>({});
   const [idle, setIdle] = useState(false);
   const [viewport, setViewport] = useState<{ w: number; h: number } | null>(null);
+  const big = viewport !== null && viewport.w >= BIG_W && viewport.h >= BIG_H;
+  const icon = iconBox(big);
   /*
    * Extra height each desktop icon's label takes past one line. Measured after
    * mount (the server has no font to measure with), and again once the UI font
@@ -81,14 +84,14 @@ export function Desktop() {
   useEffect(() => {
     let live = true;
     const run = () => {
-      if (live) setLabelExtra(DESKTOP_APPS.map((a) => (labelLines(a.title) - 1) * LABEL_LINE_H));
+      if (live) setLabelExtra(DESKTOP_APPS.map((a) => (labelLines(a.title, big) - 1) * iconBox(big).line));
     };
     run();
     document.fonts?.ready.then(run);
     return () => {
       live = false;
     };
-  }, []);
+  }, [big]);
 
   useEffect(() => {
     try {
@@ -446,9 +449,9 @@ export function Desktop() {
   /** Columns of icons: a phone gets two short ones rather than one that runs the full height */
   const columns = useMemo(() => {
     if (!viewport) return 1;
-    const tall = DESKTOP_APPS.length * ICON_PITCH + (labelExtra ?? []).reduce((a, b) => a + b, 0);
+    const tall = DESKTOP_APPS.length * icon.pitch + (labelExtra ?? []).reduce((a, b) => a + b, 0);
     return Math.max(viewport.w < SMALL_W ? 2 : 1, Math.ceil(tall / (viewport.h - PANEL_H - safe.top - 12)));
-  }, [viewport, labelExtra, PANEL_H, safe]);
+  }, [viewport, labelExtra, PANEL_H, safe, icon.pitch]);
 
   /*
    * Where each icon is drawn (lib/os/iconLayout.ts). What is saved is the
@@ -475,16 +478,16 @@ export function Desktop() {
       // A row is as tall as its tallest label, so the rows of all columns line up
       let y = safe.top + 12;
       for (let row = 0; row < i % perColumn; row++) {
-        y += ICON_PITCH + Math.max(0, ...labelExtra.filter((_, j) => j % perColumn === row));
+        y += icon.pitch + Math.max(0, ...labelExtra.filter((_, j) => j % perColumn === row));
       }
-      fallback[app.id] = { x: safe.left + 12 + Math.floor(i / perColumn) * (ICON_W + 8), y };
-      return { id: app.id, w: ICON_W, h: ICON_H + labelExtra[i] };
+      fallback[app.id] = { x: safe.left + 12 + Math.floor(i / perColumn) * (icon.w + 8), y };
+      return { id: app.id, w: icon.w, h: icon.h + labelExtra[i] };
     });
     const spots = layoutIcons(sizes, iconPos, fallback, iconArea);
     const out = DESKTOP_APPS.filter((a) => !spots[a.id]).map((a) => a.title);
     if (out.length) console.warn(`window too small for the desktop icons: ${out.join(", ")} only in the menu`);
     return spots;
-  }, [iconArea, labelExtra, columns, safe, iconPos]);
+  }, [iconArea, labelExtra, columns, safe, iconPos, icon.w, icon.h, icon.pitch]);
 
   /** A drop on another icon lands beside it; returns where it came to rest */
   const moveIcon = useCallback(
@@ -518,7 +521,7 @@ export function Desktop() {
   safeRef.current = safe;
   /** Where the icons end; a window looks for a free spot to the right of them */
   const iconsEndRef = useRef(0);
-  iconsEndRef.current = safe.left + 12 + columns * (ICON_W + 8);
+  iconsEndRef.current = safe.left + 12 + columns * (icon.w + 8);
 
   /*
    * Every window on the desktop is asked for through here, so this is where
@@ -528,7 +531,9 @@ export function Desktop() {
     (opts: OpenOptions) => {
       event("open", { app: opts.appId, ...(opts.arg ? { arg: opts.arg } : {}) });
       const taken = shownRef.current.filter((w) => !w.minimized);
-      return wmOpen({ ...opts, at: freeSpot(opts, taken, desktopArea(panelRef.current, safeRef.current), iconsEndRef.current) });
+      const grow = isBigScreen() ? BIG_SCALE : 1;
+      const sized = { ...opts, w: opts.w * grow, h: opts.h * grow };
+      return wmOpen({ ...sized, at: freeSpot(sized, taken, desktopArea(panelRef.current, safeRef.current), iconsEndRef.current) });
     },
     [wmOpen],
   );
@@ -906,6 +911,7 @@ export function Desktop() {
               selected={selected === app.id}
               touch={touch}
               labelStyle={labelStyle}
+              big={big}
               panelHeight={PANEL_H}
               onSelect={() => {
                 if (selected !== app.id) playSfx("select");
