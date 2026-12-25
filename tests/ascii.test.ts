@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { blockLetters, blockPaths, CELL } from "@/lib/ascii/block";
-import { macintosh } from "@/lib/ascii/macintosh";
 import { PROFILE } from "@/lib/content";
 
 describe("block letters", () => {
@@ -37,39 +36,5 @@ describe("block letters", () => {
 
   it("fails on a letter it does not have", () => {
     expect(() => blockLetters("Z")).toThrow('no block letter for "Z"');
-  });
-});
-
-describe("the turning Macintosh", () => {
-  const turns = Array.from({ length: 64 }, (_, i) => (i / 64) * Math.PI * 2);
-
-  it("keeps its size and stays inside the frame at every angle", () => {
-    for (const yaw of turns) {
-      const rows = macintosh(yaw).split("\n");
-      expect(rows).toHaveLength(24);
-      for (const row of rows) expect(row).toHaveLength(40);
-      // nothing is cut off: a blank column on both sides
-      for (const row of rows) expect(row[0] + row[39]).toBe("  ");
-    }
-  });
-
-  it("reads as a box: its top from everywhere, and two sides of different tone from a corner", () => {
-    // seen from above: the highest thing drawn is always the top, never a side
-    for (const yaw of turns) expect(macintosh(yaw).split("\n").find((r) => r.trim())?.trim()).toMatch(/^-+$/);
-    for (const corner of [1, 3, 5, 7]) {
-      const drawn = macintosh((corner * Math.PI) / 4);
-      expect(drawn).toContain("#");
-      expect(drawn).toContain("+");
-    }
-  });
-
-  it("has a lit prompt on its glass when the glass faces the reader", () => {
-    expect(macintosh(0)).toContain(">_");
-    expect(macintosh(Math.PI)).not.toContain(">_");
-  });
-
-  it("shows its disk slot from the front and not from behind", () => {
-    expect(macintosh(0)).toContain("=====");
-    expect(macintosh(Math.PI)).not.toContain("=====");
   });
 });

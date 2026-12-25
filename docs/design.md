@@ -81,7 +81,7 @@ Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop,
 
 ## Motion
 
-Things move because someone moved them: an outline grows from the icon to the window, a key goes in. It goes in steps and only with transforms, so nothing on the page shifts. Only the clock moves by itself, and the boot, which any key ends, the cat and the duck, and the turning Macintosh in About while it can be seen. With reduced motion only the clock does.
+Things move because someone moved them: an outline grows from the icon to the window, a key goes in. It goes in steps and only with transforms, so nothing on the page shifts. Only the clock moves by itself, and the boot, which any key ends, and the cat and the duck. With reduced motion only the clock does.
 
 ## Home page
 
