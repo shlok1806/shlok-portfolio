@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import type { MacSceneProps } from "./boot/MacScene";
 import type { FromWorker, ToWorker } from "./boot/scene.worker";
 import { PROFILE } from "@/lib/content";
@@ -8,14 +8,14 @@ import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 
 /*
- * three.js is only ever needed for these few seconds, so it
- * loads on its own - in the boot worker, or here where it cannot run - and
+ * three.js and the scene are only ever needed for these few seconds, so they
+ * load on their own - in the boot worker, or here where it cannot run - and
  * the desktop's own bundle does not carry them. Not next/dynamic: it
  * suspends, and React delays revealing a resolved Suspense boundary.
  */
 const loadScene = () => import("./boot/MacScene").then((m) => m.loadMacScene());
 
-/** How long a slow connection or machine may keep a visitor looking at the name before the desktop just appears */
+/** How long a slow connection or machine may keep a visitor looking at black before the desktop just appears */
 const LOAD_LIMIT = 4000;
 /** The last frame is the desktop at 1:1; the overlay fades off it */
 const FADE = 180;
@@ -32,11 +32,21 @@ interface Props {
 }
 
 function webgl(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
-  } catch {
-    return false;
+  const c = document.createElement("canvas");
+  return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
+}
+
+/** The stage on the main thread throws into React when it cannot draw; without this the whole page would go */
+class StageGuard extends Component<{ onFail: (e: unknown) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    this.props.onFail(e);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -49,8 +59,8 @@ function frozenAt(): number | null {
   return v === null || Number.isNaN(Number(v)) ? null : Number(v);
 }
 
-/** Whether the console is the night's; it does not change while it plays */
-const isNight = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+/** Whether the visitor chose Night; the head's script has put it on <html> before this runs */
+const isNight = () => document.documentElement.classList.contains("night");
 
 /** Whether the stage can be drawn in a worker: a canvas that can hand itself over, and a worker to take it */
 function offMainThread(): boolean {
@@ -58,7 +68,7 @@ function offMainThread(): boolean {
 }
 
 /**
- * The desktop as a picture, for the console's screen. Rasterising it holds
+ * The desktop as a picture, for the Macintosh's screen. Rasterising it holds
  * the main thread for half a second, which is why only the worker's stage
  * gets one. It waits for the first window to finish mapping in: until then
  * the window is only an outline, and its frame and contents are not drawn.
@@ -75,7 +85,7 @@ async function photograph(el: HTMLElement): Promise<ImageBitmap> {
   await new Promise((r) => setTimeout(r, MAPPED));
   const { domToCanvas } = await import("modern-screenshot");
   const shot = await domToCanvas(el, {
-    scale: 1,
+    scale: Math.min(window.devicePixelRatio || 1, 2),
     width: el.clientWidth,
     height: el.clientHeight,
     /*
@@ -91,21 +101,19 @@ async function photograph(el: HTMLElement): Promise<ImageBitmap> {
 }
 
 /**
- * The boot, as an overlay over a desktop that is already running. The name and
- * what he does are on it from the first paint, in the HTML, before any script.
- * Under them a console gets plugged in on a dark stage and powers up showing that desktop, then the
+ * The boot, as an overlay over a desktop that is already running: a Macintosh
+ * on a dark stage gets plugged in and powers up showing that desktop, then the
  * camera goes in through the glass and the overlay steps away to the real
  * thing.
  *
- * It plays the moment the stage is drawn. The stage is drawn in a worker so
- * the photo of the desktop, taken once the stage is up, cannot stall it;
- * where a worker cannot draw, it plays on the main thread with a boot glyph
- * on the screen instead of the photo.
+ * The stage is drawn in a worker so the photo of the desktop, taken once the
+ * stage is up, cannot stall it; where a worker cannot draw, it plays on the
+ * main thread with a boot glyph on the screen instead of the photo.
  *
- * Any key or tap skips it, and it never plays where it cannot or should not:
- * reduced motion, a hidden tab (background timers would stretch it to
+ * Any key, click or tap skips it, and it never plays where it cannot or should
+ * not: reduced motion, a hidden tab (background timers would stretch it to
  * minutes), no WebGL, or a connection or machine too slow to have the scene
- * in time.
+ * in time. The console says which.
  */
 export function MacBoot({ desktop, onDone }: Props) {
   const [Scene, setScene] = useState<ComponentType<MacSceneProps> | null>(null);
@@ -114,7 +122,6 @@ export function MacBoot({ desktop, onDone }: Props) {
   const [offMain, setOffMain] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [freeze, setFreeze] = useState<number | null>(null);
-  const [entering, setEntering] = useState(false);
   const [fading, setFading] = useState(false);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -137,8 +144,15 @@ export function MacBoot({ desktop, onDone }: Props) {
   arriveRef.current = arrive;
 
   useEffect(() => {
-    if (prefersReducedMotion() || document.visibilityState === "hidden") return finish("skipped");
-    if (!webgl()) return finish("failed");
+    const hidden = document.visibilityState === "hidden";
+    if (prefersReducedMotion() || hidden) {
+      console.info(`Intro skipped: ${hidden ? "the tab is hidden" : "reduced motion"}.`);
+      return finish("skipped");
+    }
+    if (!webgl()) {
+      console.warn("Intro skipped: no WebGL.");
+      return finish("failed");
+    }
 
     let live = true;
     const frozen = frozenAt();
@@ -172,8 +186,7 @@ export function MacBoot({ desktop, onDone }: Props) {
                 // The screen keeps its boot glyph
                 (e) => console.warn("The desktop could not be photographed for the boot.", e),
               );
-          } else if (data.type === "enter") setEntering(true);
-          else if (data.type === "arrive") arriveRef.current();
+          } else if (data.type === "arrive") arriveRef.current();
           else {
             console.warn("The boot scene could not be drawn in a worker.", data.message);
             w.terminate();
@@ -182,6 +195,8 @@ export function MacBoot({ desktop, onDone }: Props) {
           }
         };
         w.onerror = (e) => {
+          // A skip stops the worker while it is still loading; that is not a failure
+          if (!live) return;
           console.warn("The boot worker stopped.", e?.message);
           w.terminate();
           worker = null;
@@ -210,7 +225,11 @@ export function MacBoot({ desktop, onDone }: Props) {
     window.addEventListener("resize", onResize);
     const skip = () => finish("skipped");
     const onVis = () => document.visibilityState === "hidden" && skip();
-    const slow = setTimeout(() => !readyRef.current && finish("failed"), LOAD_LIMIT);
+    const slow = setTimeout(() => {
+      if (readyRef.current || frozen !== null) return;
+      console.warn(`Intro skipped: the 3D scene was not ready in ${LOAD_LIMIT} ms.`);
+      finish("failed");
+    }, LOAD_LIMIT);
     window.addEventListener("keydown", skip);
     window.addEventListener("pointerdown", skip);
     document.addEventListener("visibilitychange", onVis);
@@ -226,12 +245,18 @@ export function MacBoot({ desktop, onDone }: Props) {
   }, [finish, desktop]);
 
   const onReady = useCallback(() => setReady(true), []);
-  const onEnter = useCallback(() => setEntering(true), []);
+  const stageFailed = useCallback(
+    (e: unknown) => {
+      console.warn("Intro skipped: the 3D scene could not be drawn.", e);
+      finish("failed");
+    },
+    [finish],
+  );
 
   return (
     <div
-      className="fixed inset-0 z-[300] bg-[hsl(var(--ink))] [image-rendering:pixelated]"
-      style={fading ? { animation: `crt-line ${FADE}ms ease-out both` } : undefined}
+      className="fixed inset-0 z-[300] bg-[hsl(var(--ink))]"
+      style={fading ? { animation: `crt-line ${FADE}ms steps(3) both` } : undefined}
     >
       <div aria-hidden>
         {offMain && (
@@ -240,26 +265,31 @@ export function MacBoot({ desktop, onDone }: Props) {
             className="absolute inset-0 h-full w-full"
           />
         )}
-        {Scene && <Scene freeze={freeze} night={isNight()} onReady={onReady} onEnter={onEnter} onArrive={arrive} />}
+        {Scene && (
+          <StageGuard onFail={stageFailed}>
+            <Scene freeze={freeze} night={isNight()} onReady={onReady} onArrive={arrive} />
+          </StageGuard>
+        )}
       </div>
 
-      {/*
-        The colors of the drawn things, light on the dark room before
-        anything is on, whichever theme comes up afterwards.
-      */}
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute inset-x-5 top-[max(7%,calc(var(--safe-top)+24px))] text-center transition-opacity duration-200 ${
-          entering ? "opacity-0" : ""
-        }`}
-      >
-        <p className="text-name font-bold text-[var(--icon-amber)]">{PROFILE.name}</p>
-        <p className="mx-auto mt-3 max-w-[30em] text-lead text-[var(--icon-shine)]">{PROFILE.lines[0]}</p>
-      </div>
-      {ready && !entering && !fading && (
-        <p className="pointer-events-none absolute inset-x-5 bottom-[calc(var(--safe-bottom)+16px)] text-center text-ui text-[var(--icon-chrome)]">
-          {touch ? "tap to skip" : "press any key to skip"}
-        </p>
+      {/* The colors of the drawn things, light on the dark room, whichever theme comes up afterwards. */}
+      {!fading && (
+        <div className="pointer-events-none absolute inset-x-5 bottom-[calc(var(--safe-bottom)+16px)] flex flex-col-reverse items-center gap-1 text-note text-[var(--icon-chrome)] sm:flex-row sm:justify-between">
+          {/* each on a plate of the room's dark, so it reads over the case as over the sweep */}
+          <p className="bg-[hsl(var(--ink)/0.72)] px-2 text-center">
+            <a
+              className="pointer-events-auto underline decoration-dotted underline-offset-2"
+              href="https://poly.pizza/m/goeJLARWbs"
+              target="_blank"
+              rel="noreferrer"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              Macintosh Classic
+            </a>{" "}
+            by Charlie, <span className="whitespace-nowrap">CC-BY 3.0, modified</span>
+          </p>
+          <p className="bg-[hsl(var(--ink)/0.72)] px-2 text-ui">{touch ? "tap to skip" : "click or press any key to skip"}</p>
+        </div>
       )}
 
       <p className="sr-only">

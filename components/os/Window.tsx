@@ -9,6 +9,7 @@ import { ariaShortcut, keyLabel, shortcutFor } from "@/lib/os/shortcuts";
 import { playSfx } from "@/lib/sfx";
 import { useApplePlatform } from "@/hooks/useApplePlatform";
 import { useWholeLines } from "@/hooks/useWholeLines";
+import { ABOVE_BAR } from "@/lib/os/freeSpot";
 import {
   addSample,
   catchReturn,
@@ -30,6 +31,8 @@ interface Props {
   hidden?: boolean;
   panelHeight: number;
   touch: boolean;
+  /** open as tall as the text of its page */
+  fits?: boolean;
   onFocus: () => void;
   onClose: () => void;
   /** `from` is where the window is drawn, when a gesture has moved it off its geometry */
@@ -141,6 +144,7 @@ export function Window({
   hidden = false,
   panelHeight,
   touch,
+  fits = false,
   onFocus,
   onClose,
   onMinimize,
@@ -151,6 +155,26 @@ export function Window({
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useWholeLines(contentRef);
+
+  /*
+   * A window that `fits` opens as tall as its text, as far as the screen has
+   * room: a narrow one wraps into more lines than its app's size allows for.
+   * Once, when it opens: after that the height is the visitor's.
+   */
+  useEffect(() => {
+    if (!fits || win.maximized || win.forcedFullScreen) return;
+    let frame = 0;
+    document.fonts.ready.then(() => {
+      frame = requestAnimationFrame(() => {
+        const page = contentRef.current!.querySelector<HTMLElement>("[data-page]")!;
+        const over = page.scrollHeight - page.clientHeight;
+        const h = Math.min(win.h + over, window.innerHeight - panelHeight - ABOVE_BAR - win.y);
+        if (h > win.h) onCommit({ h });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const gesture = useRef<Gesture | null>(null);
   // The safe area as it stood when the gesture began; read once, not per sample
   const safe = useRef(NO_INSETS);
