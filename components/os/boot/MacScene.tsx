@@ -7,8 +7,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { choreograph, PLUG_AIMED, type Pose } from "@/lib/boot/choreography";
 
 /*
- * "Macintosh Classic" by Charlie (creatureframe), CC-BY 3.0, via Poly Pizza.
- * The overlay credits it on screen while it plays.
+ * "Macintosh Classic" by Charlie (creatureframe), CC-BY 3.0, via Poly Pizza,
+ * modified here. The overlay credits it on screen while it plays.
  */
 const MODEL = "/boot/macintosh.glb";
 /* The model ships as a desk set; only the machine performs */

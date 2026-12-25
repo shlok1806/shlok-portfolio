@@ -276,7 +276,7 @@ export function MacBoot({ desktop, onDone }: Props) {
       {!fading && (
         <div className="pointer-events-none absolute inset-x-5 bottom-[calc(var(--safe-bottom)+16px)] flex flex-col-reverse items-center gap-1 text-note text-[var(--icon-chrome)] sm:flex-row sm:justify-between">
           {/* each on a plate of the room's dark, so it reads over the case as over the sweep */}
-          <p className="bg-[hsl(var(--ink)/0.72)] px-2">
+          <p className="bg-[hsl(var(--ink)/0.72)] px-2 text-center">
             <a
               className="pointer-events-auto underline decoration-dotted underline-offset-2"
               href="https://poly.pizza/m/goeJLARWbs"
@@ -286,7 +286,7 @@ export function MacBoot({ desktop, onDone }: Props) {
             >
               Macintosh Classic
             </a>{" "}
-            by Charlie, CC-BY 3.0
+            by Charlie, <span className="whitespace-nowrap">CC-BY 3.0, modified</span>
           </p>
           <p className="bg-[hsl(var(--ink)/0.72)] px-2 text-ui">{touch ? "tap to skip" : "click or press any key to skip"}</p>
         </div>
