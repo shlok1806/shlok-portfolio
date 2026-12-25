@@ -1,6 +1,7 @@
 # ADR-0002: Sunset and Night, and what they change for the older rules
 
 **Status:** accepted, 2026-12-24. Replaces point 4 of ADR-0001.
+Point 1 is replaced by ADR-0003.
 
 ## Context
 

@@ -59,16 +59,16 @@ All in `localStorage`; set it, then `location.reload()`:
 
 | key | effect |
 |---|---|
-| `theme` + `remix-chosen` | pins a tube (`photo`, `tango`, `twm`); a `theme` without `remix-chosen` is **dropped**, and every visit gets the default look |
+| `theme` + `remix-chosen` | pins a tube (`photo`, `night`, `tango`, `twm`); a `theme` without `remix-chosen` is **dropped**, and every visit gets the default look |
 | `os-wallpaper` | `street` (Shlok's photos, the default), `stipple`, `horizon`, `contour`, `stars`, `plasma`; unset = the tube's own default |
 | `os-icons` | saved icon positions, JSON `{id:{x,y}}` |
 
-`remix-chosen` matters: forget it and the reload drops your theme and shows the
-default look, light or dark by the system's setting.
+`remix-chosen` matters: forget it and the reload drops your theme and shows
+Manhattan. The system's light or dark setting changes nothing.
 
 ## Flows worth driving
 
-- **All three tubes** (the default look, Console and twm) — every token repaints; a change
+- **All four tubes** (Manhattan, Night, Console and twm) — every token repaints; a change
   that reads fine on the default look can vanish on Console.
 - **Photo vs generated wallpaper** — desktop icon labels take a different treatment
   over a photograph (a plate) than over a generated backdrop (theme colours).

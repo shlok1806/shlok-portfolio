@@ -3,25 +3,25 @@
 @tailwind utilities;
 
 /*
- * Sunset and Night, the look every visitor gets, and the real UNIX desktops
+ * Manhattan, the look every visitor gets, Night, and the real UNIX desktops
  * they can choose. What it is made of is in docs/design.md.
  *
- * Its colors come from the two photos behind it. It takes the visitor's own
- * light or dark, in CSS alone, so the first paint is already the right one. The
- * themes below it come later in the file and set their tokens again, so of the
- * night only the colors of the drawn things reach them.
+ * Its colors come from the two photos behind it. The visitor's light or dark
+ * setting changes nothing: the script in <head> puts the chosen theme on the
+ * page before the first paint. The themes below :root come later in the file
+ * and set their tokens again.
  *
  * Deliberately NOT inside @layer - Tailwind only keeps custom classes declared
  * in a layer when it finds the class name in a scanned file, and these names
  * live in lib/theme/presets.ts as data.
  */
 :root {
-  color-scheme: light dark;
-  --wall-light: url("/desktop/street-640.webp");
-  --wall-dark: url("/desktop/dome-640.webp");
-  --wall: var(--wall-light);
-  /* the sun, a third of the way across the picture, stays in sight between the icons and the first window */
-  --wall-to: clamp(100vw - var(--wall-w), 38vw - 0.32 * var(--wall-w), 0px);
+  color-scheme: light;
+  --wall: var(--street);
+  --wall-h: var(--street-h);
+  /* where the sun is in the wide cut, and where on the desktop it goes */
+  --wall-fy: 0.575;
+  --wall-ay: 0.6;
   --desktop: 18.7 77.4% 12.2%;
   --background: 18.7 77.4% 12.2%;
   --card: 43.8 86.7% 94.1%;
@@ -82,100 +82,207 @@
   --vignette-strength: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall: var(--wall-dark);
-    /* the dome in the middle of a phone, and all of it beside the first window on a desk */
-    --wall-to: min(0px, 50vw - 0.264 * var(--wall-w));
-    --desktop: 240.0 14.3% 1.4%;
-    --background: 240.0 14.3% 1.4%;
-    --card: 214.3 18.9% 7.3%;
-    --card-foreground: 202.5 17.4% 91.0%;
-    --popover: 208.7 16.5% 27.3%;
-    --popover-foreground: 200.0 21.4% 94.5%;
-    --foreground: 202.5 17.4% 91.0%;
-    --title: 215.1 29.6% 35.1%;
-    --title-line: var(--sun);
-    --edge: 208 40% 96%;
-    --title-foreground: 0.0 0.0% 100.0%;
-    --primary: 212.6 56.6% 72.0%;
-    --primary-foreground: 215.0 37.5% 6.3%;
-    --secondary: 208.7 16.5% 27.3%;
-    --secondary-foreground: 200.0 21.4% 94.5%;
-    --muted: 216.0 17.2% 17.1%;
-    --muted-foreground: 204.0 14.3% 79.4%;
-    --accent: 212.6 56.6% 72.0%;
-    --accent-foreground: 215.0 37.5% 6.3%;
-    --accent-ink: 212.7 69.9% 77.8%;
-    --destructive: 8.2 100.0% 77.1%;
-    --destructive-foreground: 215.0 37.5% 6.3%;
-    --faint: 204.7 11.7% 71.6%;
-    --border: 209.1 16.1% 42.5%;
-    --input: 209.1 14.2% 48.4%;
-    --ring: 212.6 56.6% 72.0%;
-    --plate: 215 25% 9%;
-    --icon-edge: #a9bac9;
-    --icon-ink: #05070a;
-    --icon-deep: #1d2a3d;
-    --icon-mid: #3f5574;
-    --icon-sky: #8fb4e0;
-    --icon-steel: #7d8b96;
-    --icon-chrome: #b9c4cc;
-    --icon-shine: #eef2f4;
-    --icon-paper: #f4f6f7;
-    --icon-shade: #c3ccd2;
-    --icon-sun: #ffe07a;
-    --icon-amber: #fbb94a;
-    --icon-orange: #d98a34;
-    --icon-ember: #5b6d7e;
-    --icon-red: #d4051b;
-    --icon-leaf: #5f8a63;
-    --sun: 37.6 95.7% 63.7%;
-    --ink: 240.0 33.3% 0.6%;
-    --bevel-light: 208.9 13.4% 66.5%;
-    --bevel-dark: 212.3 19.4% 13.1%;
-  }
+.night {
+  color-scheme: dark;
+  --wall: var(--dome);
+  --wall-h: var(--dome-h);
+  /* the middle of the dome with the two on it */
+  --wall-fy: 0.6;
+  --wall-ay: 0.5;
+  --desktop: 240.0 14.3% 1.4%;
+  --background: 240.0 14.3% 1.4%;
+  --card: 214.3 18.9% 7.3%;
+  --card-foreground: 202.5 17.4% 91.0%;
+  --popover: 208.7 16.5% 27.3%;
+  --popover-foreground: 200.0 21.4% 94.5%;
+  --foreground: 202.5 17.4% 91.0%;
+  --title: 215.1 29.6% 35.1%;
+  --title-line: var(--sun);
+  --edge: 208 40% 96%;
+  --title-foreground: 0.0 0.0% 100.0%;
+  --primary: 212.6 56.6% 72.0%;
+  --primary-foreground: 215.0 37.5% 6.3%;
+  --secondary: 208.7 16.5% 27.3%;
+  --secondary-foreground: 200.0 21.4% 94.5%;
+  --muted: 216.0 17.2% 17.1%;
+  --muted-foreground: 204.0 14.3% 79.4%;
+  --accent: 212.6 56.6% 72.0%;
+  --accent-foreground: 215.0 37.5% 6.3%;
+  --accent-ink: 212.7 69.9% 77.8%;
+  --destructive: 8.2 100.0% 77.1%;
+  --destructive-foreground: 215.0 37.5% 6.3%;
+  --faint: 204.7 11.7% 71.6%;
+  --border: 209.1 16.1% 42.5%;
+  --input: 209.1 14.2% 48.4%;
+  --ring: 212.6 56.6% 72.0%;
+  --plate: 215 25% 9%;
+  --icon-edge: #a9bac9;
+  --icon-ink: #05070a;
+  --icon-deep: #1d2a3d;
+  --icon-mid: #3f5574;
+  --icon-sky: #8fb4e0;
+  --icon-steel: #7d8b96;
+  --icon-chrome: #b9c4cc;
+  --icon-shine: #eef2f4;
+  --icon-paper: #f4f6f7;
+  --icon-shade: #c3ccd2;
+  --icon-sun: #ffe07a;
+  --icon-amber: #fbb94a;
+  --icon-orange: #d98a34;
+  --icon-ember: #5b6d7e;
+  --icon-red: #d4051b;
+  --icon-leaf: #5f8a63;
+  --sun: 37.6 95.7% 63.7%;
+  --ink: 240.0 33.3% 0.6%;
+  --bevel-light: 208.9 13.4% 66.5%;
+  --bevel-dark: 212.3 19.4% 13.1%;
 }
 
 /*
  * The wallpaper is only ever shown at a whole multiple of its own size, so each
- * of its pixels is the same square. --wall-w is the smallest multiple that fills
- * the desktop, which is the screen without its bar. There are two cuts, 640 and
- * 720 wide, and each screen gets the one that has to be cropped least. The foot
- * of the picture stands on the bar.
+ * of its pixels is the same square: 2 CSS pixels up to 2560 wide, 3 beyond. Each
+ * screen gets the smallest cut (scripts/wallpaper.mjs) that fills it, centered,
+ * and what hangs over is cropped. A screen held upright gets the tall cuts.
  */
 :root {
-  --wall-n: 640px;
+  --street: url("/desktop/street-1280.webp");
+  --dome: url("/desktop/dome-1280.webp");
+  --wall-w: 5120px;
+  --street-h: 3200px;
+  --dome-h: 3200px;
   --desk-h: calc(100dvh - var(--bar-h) - var(--safe-bottom));
-  --wall-w: max(100vw, 1.6 * var(--desk-h));
-  --wall-at: var(--wall-to);
-  --wall-y: calc(var(--desk-h) - 0.625 * var(--wall-w));
+  --wall-at: round(down, calc((100vw - var(--wall-w)) / 2), 1px);
+  /* a picture lower than the desktop stands at its head: its foot is as black as the desktop */
+  --wall-y: round(clamp(min(var(--desk-h) - var(--wall-h), 0px), var(--desk-h) * var(--wall-ay) - var(--wall-h) * var(--wall-fy), 0px), 1px);
 }
-@supports (width: round(up, 1px, 1px)) {
+@media (max-width: 3840px) and (max-height: 2452px) {
   :root {
-    --wall-w: round(up, max(100vw, 1.6 * var(--desk-h)), var(--wall-n));
-    --wall-at: round(var(--wall-to), 1px);
-  }
-  /* A phone's first screen: the middle of the sun, or of the dome at night, in the middle of what the card leaves free */
-  [data-card] {
-    --free: calc(var(--desk-h) - var(--card-h) - 8px);
-    --wall-at: round(50vw - 0.318 * var(--wall-w), 1px);
-    --wall-y: round(var(--free) / 2 - 0.208 * var(--wall-w), 1px);
-  }
-  @media (prefers-color-scheme: dark) {
-    [data-card] {
-      --wall-at: round(50vw - 0.264 * var(--wall-w), 1px);
-      --wall-y: round(var(--desk-h) - var(--free) / 2 - 0.492 * var(--wall-w), 1px);
-    }
+    --street: url("/desktop/street-1280.webp");
+    --dome: url("/desktop/dome-1280.webp");
+    --wall-w: 3840px;
+    --street-h: 2400px;
+    --dome-h: 2400px;
   }
 }
-@media (max-width: 1440px) and (max-height: 900px) and (min-width: 1281px),
-  (max-width: 1440px) and (max-height: 900px) and (min-height: 801px) and (min-width: 720px) {
+@media (max-width: 2880px) and (max-height: 1852px) {
   :root {
-    --wall-n: 720px;
-    --wall-light: url("/desktop/street-720.webp");
-    --wall-dark: url("/desktop/dome-720.webp");
+    --street: url("/desktop/street-960.webp");
+    --dome: url("/desktop/dome-960.webp");
+    --wall-w: 2880px;
+    --street-h: 1800px;
+    --dome-h: 1800px;
   }
+}
+@media (max-width: 2560px) and (max-height: 1652px) {
+  :root {
+    --street: url("/desktop/street-1280.webp");
+    --dome: url("/desktop/dome-1280.webp");
+    --wall-w: 2560px;
+    --street-h: 1600px;
+    --dome-h: 1600px;
+  }
+}
+@media (max-width: 1920px) and (max-height: 1252px) {
+  :root {
+    --street: url("/desktop/street-960.webp");
+    --dome: url("/desktop/dome-960.webp");
+    --wall-w: 1920px;
+    --street-h: 1200px;
+    --dome-h: 1200px;
+  }
+}
+@media (max-width: 1728px) and (max-height: 1132px) {
+  :root {
+    --street: url("/desktop/street-864.webp");
+    --dome: url("/desktop/dome-864.webp");
+    --wall-w: 1728px;
+    --street-h: 1080px;
+    --dome-h: 1080px;
+  }
+}
+@media (max-width: 1536px) and (max-height: 1012px) {
+  :root {
+    --street: url("/desktop/street-768.webp");
+    --dome: url("/desktop/dome-768.webp");
+    --wall-w: 1536px;
+    --street-h: 960px;
+    --dome-h: 960px;
+  }
+}
+@media (max-width: 1440px) and (max-height: 952px) {
+  :root {
+    --street: url("/desktop/street-720.webp");
+    --dome: url("/desktop/dome-720.webp");
+    --wall-w: 1440px;
+    --street-h: 900px;
+    --dome-h: 900px;
+  }
+}
+@media (max-width: 1280px) and (max-height: 852px) {
+  :root {
+    --street: url("/desktop/street-640.webp");
+    --dome: url("/desktop/dome-640.webp");
+    --wall-w: 1280px;
+    --street-h: 800px;
+    --dome-h: 800px;
+  }
+}
+
+/* The same three upright, where the sun is lower in the picture */
+@media (orientation: portrait) and (max-width: 1080px) {
+  :root {
+    --wall-fy: 0.756;
+    --wall-ay: 0.7;
+  }
+}
+@media (orientation: portrait) and (max-width: 1080px) and (max-height: 2222px) {
+  :root {
+    --street: url("/desktop/street-tall-540.webp");
+    --dome: url("/desktop/dome-tall-540.webp");
+    --wall-w: 1080px;
+    --street-h: 2174px;
+    --dome-h: 1674px;
+  }
+}
+@media (orientation: portrait) and (max-width: 864px) and (max-height: 1788px) {
+  :root {
+    --street: url("/desktop/street-tall-432.webp");
+    --dome: url("/desktop/dome-tall-432.webp");
+    --wall-w: 864px;
+    --street-h: 1740px;
+    --dome-h: 1340px;
+  }
+}
+@media (orientation: portrait) and (max-width: 432px) and (max-height: 920px) {
+  :root {
+    --street: url("/desktop/street-tall-216.webp");
+    --dome: url("/desktop/dome-tall-216.webp");
+    --wall-w: 432px;
+    --street-h: 870px;
+    --dome-h: 670px;
+  }
+}
+
+/* Upright, the dome is near the middle of its cut; the foot of the cut is the dark crowd */
+@media (orientation: portrait) and (max-width: 1080px) {
+  .night {
+    --wall-fy: 0.448;
+    --wall-ay: 0.62;
+  }
+}
+/* A tablet held upright takes the larger dome, so that it shows below the window */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 864px) and (max-height: 1788px) {
+  .night {
+    --dome: url("/desktop/dome-tall-540.webp");
+    --wall-w: 1080px;
+    --dome-h: 1674px;
+  }
+}
+
+/* A phone's first screen has a card at its head: the dome goes into what is left under it. The sun is there already. */
+.night [data-card] {
+  --free: calc(var(--desk-h) - var(--card-h) - 8px);
+  --wall-y: round(var(--desk-h) - var(--free) / 2 - var(--wall-h) * 0.44, 1px);
 }
 
 /* Tango: the palette most Linux terminals actually shipped */
@@ -597,7 +704,7 @@
   .measure { max-width: 34em; }
 
   /* The terminal is a dark screen by day and by night */
-  html:not(.tango, .twm) .screen {
+  html:not(.tango, .twm, .night) .screen {
     --card: 17.5 75.0% 6.3%;
     --foreground: 37.7 81.4% 91.6%;
     --muted-foreground: 33.4 54.7% 74.9%;
@@ -616,26 +723,24 @@
     color-scheme: dark;
     color: hsl(var(--foreground));
   }
-  @media (prefers-color-scheme: dark) {
-    html:not(.tango, .twm) .screen {
-      --card: 216.0 26.3% 3.7%;
-      --foreground: 202.5 17.4% 91.0%;
-      --muted-foreground: 205.3 15.7% 76.3%;
-      --faint: 205.7 12.9% 68.0%;
-      --accent-ink: 212.7 69.9% 77.8%;
-      --primary: 36.5 100.0% 64.5%;
-      --primary-foreground: 215.0 37.5% 6.3%;
-      --secondary: 208.7 16.5% 27.3%;
-      --secondary-foreground: 200.0 21.4% 94.5%;
-      --muted: 216.0 17.2% 17.1%;
-      --destructive: 8.2 100.0% 77.1%;
-      --border: 209.1 16.1% 42.5%;
-      --ring: 212.6 56.6% 72.0%;
-      --bevel-light: 209.1 16.1% 42.5%;
-      --bevel-dark: 240.0 33.3% 0.6%;
-      color-scheme: dark;
-      color: hsl(var(--foreground));
-    }
+  .night .screen {
+    --card: 216.0 26.3% 3.7%;
+    --foreground: 202.5 17.4% 91.0%;
+    --muted-foreground: 205.3 15.7% 76.3%;
+    --faint: 205.7 12.9% 68.0%;
+    --accent-ink: 212.7 69.9% 77.8%;
+    --primary: 36.5 100.0% 64.5%;
+    --primary-foreground: 215.0 37.5% 6.3%;
+    --secondary: 208.7 16.5% 27.3%;
+    --secondary-foreground: 200.0 21.4% 94.5%;
+    --muted: 216.0 17.2% 17.1%;
+    --destructive: 8.2 100.0% 77.1%;
+    --border: 209.1 16.1% 42.5%;
+    --ring: 212.6 56.6% 72.0%;
+    --bevel-light: 209.1 16.1% 42.5%;
+    --bevel-dark: 240.0 33.3% 0.6%;
+    color-scheme: dark;
+    color: hsl(var(--foreground));
   }
 
   /*

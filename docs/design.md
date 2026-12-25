@@ -5,7 +5,7 @@ One page. The names in `code` are tokens and classes in `app/globals.css` and `t
 ```mermaid
 flowchart LR
   P["two photos by Shlok"] -->|scripts/wallpaper.mjs| W["wallpapers"]
-  P -->|their colors| T["tokens<br/>:root, by day and by night"]
+  P -->|their colors| T["tokens<br/>:root and .night"]
   T --> C["classes<br/>.window .bar .sheet .bevel-*"]
   S["type steps<br/>tailwind.config.ts"] --> A["windows, menus, /resume"]
   C --> A
@@ -18,7 +18,7 @@ Today's look is the starting point. Shlok's words: "current design theme but ele
 
 **Pixels are for pictures, letters are for reading.** Wallpapers, icons and edges are made of hard squares. Text is a clear, smooth typeface at a size nobody has to lean in for.
 
-The look has two halves. **Sunset** is the light one, with a street at sunset. **Night** is the dark one, with a blue Earth. The visitor's own light or dark setting picks the half, the same on each visit, until they choose another theme.
+There are two looks from the two photos. **Manhattan**, a street at sunset, is what a new visitor sees, whatever their system's light or dark setting. **Night**, with a blue Earth, is one click away on the bar, and the choice is remembered.
 
 ## Type
 
@@ -41,7 +41,7 @@ There are no other sizes. What does not fit gets more room. Weights are 400 and 
 
 Every color comes from the photo behind the window.
 
-| Token | Sunset | Night | For |
+| Token | Manhattan | Night | For |
 | --- | --- | --- | --- |
 | `--card` | cream | near black | the page in a window |
 | `--secondary` | tan | steel | frames, bar, menus |
@@ -51,7 +51,7 @@ Every color comes from the photo behind the window.
 | `--edge` | dark brown | pale steel | the line round a window |
 | `--icon-*` | from the street | from the Earth | icons, the cat and the duck |
 
-- `.screen` is the terminal: dark by day and by night.
+- `.screen` is the terminal: dark in every look.
 - `--destructive`: errors, and Close under the pointer.
 - Sentences have a contrast of 7 or more, small text 4.5, and edges 3 against the wallpaper.
 - Components use these names, never a hex value.
@@ -77,7 +77,7 @@ Experience is the model for a document: where, role, dates, then the lines, in o
 
 ## Icons
 
-Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop, 32 in menus and on the bar. The cat and the duck stand on the bar's edge with their whole feet in view. Light from the upper left, and two outlines: `--icon-ink` inside, `--icon-edge` outside, so an icon stands out on any part of the photo. Signs on keys are 8 by 8 in one color (`SIGNS` in `lib/os/icons.tsx`). The wallpaper shows at a whole multiple of its size, clean, without a dither.
+Drawn in code on a grid of 32 by 32 (`lib/os/objects.ts`): 64 px on the desktop, 32 in menus and on the bar. The cat and the duck stand on the bar's edge with their whole feet in view. Light from the upper left, and two outlines: `--icon-ink` inside, `--icon-edge` outside, so an icon stands out on any part of the photo. Signs on keys are 8 by 8 in one color (`SIGNS` in `lib/os/icons.tsx`). The wallpaper shows at a whole multiple of its size, clean, without a dither: 2 CSS pixels up to 2560 wide, 3 beyond. It fills the desktop at every size, with a tall cut for a screen held upright.
 
 ## Motion
 

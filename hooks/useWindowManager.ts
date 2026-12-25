@@ -126,8 +126,6 @@ export function useWindowManager(
   panelH: number = PANEL_H,
   onTransition?: (t: Transition) => void,
   safe: Insets = NO_INSETS,
-  /** a phone's card lies at the head of the photo, not at its foot */
-  cardOnTop = false,
 ) {
   const [windows, setWindows] = useState<WindowState[]>([]);
   // Held in a ref so a new callback identity never invalidates open/close
@@ -157,10 +155,6 @@ export function useWindowManager(
     safeRef.current = safe;
   }, [safe]);
 
-  const cardOnTopRef = useRef(cardOnTop);
-  useEffect(() => {
-    cardOnTopRef.current = cardOnTop;
-  }, [cardOnTop]);
 
   /** last geometry refit already applied, so a no-op resize stays a no-op */
   const fitRef = useRef<Rect | null>(null);
@@ -280,7 +274,7 @@ export function useWindowManager(
       // On a phone every app is full-screen; floating chrome there is a toy
       const base = isSmallScreen()
         ? {
-            ...(card ? cardSpot(card, area, cardOnTopRef.current) : area),
+            ...(card ? cardSpot(card, area) : area),
             maximized: !card,
             forcedFullScreen: true,
             restore: {
@@ -526,7 +520,7 @@ export function useWindowManager(
       setWindows((ws) =>
         ws.map((win) => {
           if (small && win.card && !win.maximized) {
-            return { ...win, forcedFullScreen: true, ...cardSpot(win.card, area, cardOnTopRef.current) };
+            return { ...win, forcedFullScreen: true, ...cardSpot(win.card, area) };
           }
           if (small) {
             return {
@@ -583,7 +577,7 @@ export function useWindowManager(
     fitRef.current = null;
     refit();
     // The four numbers rather than the object, so a caller passing a fresh one each render costs nothing
-  }, [panelH, safe.top, safe.right, safe.bottom, safe.left, cardOnTop, refit]);
+  }, [panelH, safe.top, safe.right, safe.bottom, safe.left, refit]);
 
   /**
    * Alt+Tab: raise the window furthest down the stack.

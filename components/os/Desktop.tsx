@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBackDismiss } from "@/hooks/useBackDismiss";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import { usePresets, useRemix } from "@/hooks/useRemix";
+import { useRemix } from "@/hooks/useRemix";
+import { PRESETS } from "@/lib/theme/presets";
 import { useSafeArea } from "@/hooks/useSafeArea";
 import { useSpeaker } from "@/hooks/useSpeaker";
 import {
@@ -224,8 +225,7 @@ export function Desktop() {
     return () => ro.disconnect();
   }, [booted, touch]);
 
-  const { preset, night, mounted, select, soundOn, toggleSound } = useRemix();
-  const presets = usePresets();
+  const { preset, mounted, select, soundOn, toggleSound } = useRemix();
   const { audible, silence } = useSpeaker(soundOn, toggleSound);
   const wallpaper = shownWallpaper(wallpaperId, preset.id);
 
@@ -385,7 +385,7 @@ export function Desktop() {
    * copy, by the same arrangement as the panel: CSS decides, this measures.
    */
   const safe = useSafeArea();
-  const wm = useWindowManager(panelH, onTransition, safe, night);
+  const wm = useWindowManager(panelH, onTransition, safe);
   const { open: wmOpen, windows, focusedId, PANEL_H } = wm;
 
   /*
@@ -567,11 +567,11 @@ export function Desktop() {
         projects: PROJECTS,
         games: GAMES,
         wallpapers: WALLPAPERS,
-        presets,
+        presets: PRESETS,
         email: EMAIL,
         desk: { windows: windows.length, visible, audible },
       }),
-    [windows.length, visible, audible, presets],
+    [windows.length, visible, audible],
   );
 
   const { closeMany, minimize: minimizeWindow } = wm;
@@ -925,7 +925,7 @@ export function Desktop() {
             panelHeight={PANEL_H}
             touch={touch}
             currentWallpaper={wallpaper.id}
-            presets={presets}
+            presets={PRESETS}
             currentPreset={mounted ? preset.id : null}
             onLaunch={launch}
             onChooseWallpaper={chooseWallpaper}
@@ -996,7 +996,7 @@ export function Desktop() {
       <ZoomOutline />
       {phase === "boot" && <MacBoot desktop={rootRef} onDone={bootDone} />}
       {phase === "on" && <CrtPowerOn onDone={powerDone} />}
-      {phase === "up" && !idle && palsFit && <DeskPals />}
+      {phase === "up" && !idle && palsFit && <DeskPals theme={preset.id} />}
       {idle && <Screensaver label="ShlokOS" onWake={() => setIdle(false)} />}
     </main>
   );

@@ -13,10 +13,9 @@ import { MENU_APPS, appById } from "@/lib/os/registry";
 import { PixelIcon } from "@/lib/os/icons";
 import { playSfx } from "@/lib/sfx";
 import { WALLPAPERS } from "@/lib/os/wallpapers";
-import type { Preset } from "@/lib/theme/presets";
 import { appShortcut, ariaShortcut, shortcutFor } from "@/lib/os/shortcuts";
 import { useApplePlatform } from "@/hooks/useApplePlatform";
-import { usePresets } from "@/hooks/useRemix";
+import { PRESETS, presetById, type Preset } from "@/lib/theme/presets";
 import { useSpeaker } from "@/hooks/useSpeaker";
 import type { WindowState } from "@/hooks/useWindowManager";
 import { KeyHint } from "./KeyHint";
@@ -73,8 +72,8 @@ export function Panel({
 }: Props) {
   const { audible, silence: onSilence } = useSpeaker(soundOn, onToggleSound);
   const apple = useApplePlatform();
-  const presets = usePresets();
   const spotlight = shortcutFor("spotlight");
+  const other = presetById(preset.id === "photo" ? "night" : "photo");
   /*
    * Spotlight opens once the menu has finished closing, not as the row is
    * picked. Opened straight away, its field took focus while the menu's focus
@@ -198,8 +197,23 @@ export function Panel({
             );
           })}
 
+          <DropdownMenuSeparator className="bg-border" />
+          <DropdownMenuLabel className={heading}>
+            Theme
+          </DropdownMenuLabel>
+          {PRESETS.map((p) => (
+            <DropdownMenuItem key={p.id} onFocus={tickRow} onSelect={() => onSelectPreset(p.id)} className={item}>
+              {/* In the same slot as the app icons above, so the names line up */}
+              <span aria-hidden className="grid w-8 shrink-0 place-items-center">
+                <Swatch color={p.swatch.primary} />
+              </span>
+              <span className="flex-1">{p.name}</span>
+              {mounted && p.id === preset.id && <PixelIcon name="check" size={16} />}
+            </DropdownMenuItem>
+          ))}
+
           {/*
-            On a phone the tube picker and the speaker move in here. Laid out
+            On a phone the background list and the speaker move in here. Laid out
             side by side they and the clock took 330px of a 375px bar, which left
             45px for the window list - the one control on the panel that a phone
             visitor actually needs, since there is no other way back to a window
@@ -207,20 +221,6 @@ export function Panel({
           */}
           {touch && (
             <>
-              <DropdownMenuSeparator className="bg-border" />
-              <DropdownMenuLabel className={heading}>
-                Theme
-              </DropdownMenuLabel>
-              {presets.map((p) => (
-                <DropdownMenuItem key={p.id} onFocus={tickRow} onSelect={() => onSelectPreset(p.id)} className={item}>
-                  {/* In the same slot as the app icons above, so the names line up */}
-                  <span aria-hidden className="grid w-8 shrink-0 place-items-center">
-                    <Swatch color={p.swatch.primary} />
-                  </span>
-                  <span className="flex-1">{p.name}</span>
-                  {mounted && p.id === preset.id && <PixelIcon name="check" size={16} />}
-                </DropdownMenuItem>
-              ))}
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuLabel className={heading}>
                 Background
@@ -287,43 +287,15 @@ export function Panel({
 
       <MusicWidget touch={touch} onOpen={() => onLaunch("audio")} />
 
-      {/* Tube selector. On touch it lives in the Applications menu instead */}
-      {!touch && (
-        <DropdownMenu onOpenChange={tickOpen}>
-          <DropdownMenuTrigger asChild>
-            <button
-              title="Change theme"
-              className="bar-key bevel-thin bg-secondary px-2.5 data-[state=open]:bevel-in"
-            >
-              <Swatch color={preset.swatch.primary} />
-              <span className="hidden lg:inline">{preset.name}</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="top"
-            align="end"
-            sideOffset={8}
-            className="bevel-out sheet z-[85] min-w-[250px] bg-secondary p-1.5 font-sans text-ui text-secondary-foreground"
-          >
-            <DropdownMenuLabel className={heading}>
-              Theme
-            </DropdownMenuLabel>
-            {presets.map((p) => (
-              <DropdownMenuItem
-                key={p.id}
-                onFocus={tickRow}
-                onSelect={() => onSelectPreset(p.id)}
-                className={item}
-              >
-                <Swatch color={p.swatch.primary} />
-                <span className="flex-1">{p.name}</span>
-                <span className="text-note opacity-80">{p.code}</span>
-                {mounted && p.id === preset.id && <PixelIcon name="check" size={16} />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      {/* One press from Manhattan to Night and back; the other themes are in the menus */}
+      <button
+        title={`Switch to ${other.name}`}
+        onClick={() => onSelectPreset(other.id)}
+        className="bar-key bevel-thin w-11 justify-center bg-secondary px-0 active:bevel-in lg:w-32"
+      >
+        <Swatch color={preset.swatch.primary} />
+        <span className="hidden lg:inline">{preset.name}</span>
+      </button>
 
       {/*
         The speaker and the clock also come off the bar on a phone. The speaker
