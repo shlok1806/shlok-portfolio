@@ -10,7 +10,7 @@ describe("shell completions", () => {
 
   it("completes the argument by command", () => {
     expect(completions("cat re")).toEqual(["resume.txt"]);
-    expect(completions("play t")).toEqual(["tetris"]);
+    expect(completions("play 2")).toEqual(["2048"]);
     expect(completions("open g")).toEqual(["games", "github", "gitlog"]);
     expect(completions("sound o")).toEqual(["off", "on"]);
     expect(completions("echo hi")).toEqual([]);

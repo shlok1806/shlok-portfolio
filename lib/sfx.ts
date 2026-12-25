@@ -5,7 +5,7 @@ import type { Preset } from "@/lib/theme/presets";
 /*
  * The machine's one voice.
  *
- * Every sound on the desktop - a menu tick, a window opening, a Tetris line, the
+ * Every sound on the desktop - a menu tick, a window opening, a 2048 merge, the
  * chord a tube plays when you switch to it - is a few square or triangle notes
  * from one AudioContext, mixed on two buses so a game never has to shout over
  * the chrome. The on/off preference lives here too, in localStorage, and
@@ -36,10 +36,7 @@ export type Sfx =
   /* arcade */
   | "move"
   | "rotate"
-  | "lock"
   | "line"
-  | "tetris"
-  | "eat"
   | "flap"
   | "point"
   | "bounce"
@@ -273,28 +270,9 @@ const VOICES: Record<Sfx, Voice> = {
   /* arcade */
   move: { bus: "game", play: (c, o) => tone(c, o, { f: 440, dur: 0.03, vol: 0.05 }) },
   rotate: { bus: "game", play: (c, o) => tone(c, o, { f: A5, to: C6, dur: 0.045, vol: 0.06 }) },
-  lock: {
-    bus: "game",
-    play: (c, o) => {
-      tone(c, o, { f: 180, to: 110, dur: 0.06, vol: 0.08 });
-      noise(c, o, 0.03, 900, 0.07);
-    },
-  },
   line: {
     bus: "game",
     play: (c, o) => [C5, E5, G5, C6].forEach((f, i) => tone(c, o, { f, dur: 0.07, at: i * 0.05, vol: 0.08 })),
-  },
-  tetris: {
-    bus: "game",
-    play: (c, o) =>
-      [C5, E5, G5, C6, E6, G6].forEach((f, i) => tone(c, o, { f, dur: 0.09, at: i * 0.055, vol: 0.09 })),
-  },
-  eat: {
-    bus: "game",
-    play: (c, o) => {
-      tone(c, o, { f: G5, dur: 0.04, vol: 0.07 });
-      tone(c, o, { f: C6, dur: 0.06, at: 0.04, vol: 0.07 });
-    },
   },
   flap: {
     bus: "game",
