@@ -165,31 +165,38 @@ describe("flags and chords", () => {
     }
   });
 
-  it("a chord on an open cell opens every unflagged neighbour, as the original's double click does", () => {
+  it("a chord opens the unflagged neighbours only when the flags around the cell match its number", () => {
     let chords = 0;
+    let refused = 0;
     for (let seed = 0; seed < 300; seed++) {
-      const { b } = started(seed);
+      const { b, rand } = started(seed);
       if (b.status !== "playing") continue;
       for (const i of ALL) {
         if (!b.open[i]) {
           expect(chord(b, i)).toBe(b);
           continue;
         }
-        const targets = around(i).filter((j) => !b.open[j] && !b.flag[j]);
-        const next = chord(b, i);
-        if (!targets.length) {
-          expect(next).toBe(b);
+        // flag some of the covered neighbours, right or wrong, up to all of them
+        let f = b;
+        for (const j of around(i)) if (!f.open[j] && !f.flag[j] && rand() < 0.3) f = flag(f, j);
+        const targets = around(i).filter((j) => !f.open[j] && !f.flag[j]);
+        const next = chord(f, i);
+        const matches = around(i).filter((j) => f.flag[j]).length === minesAround(f, i);
+        if (!targets.length || !matches) {
+          if (targets.length) refused++;
+          expect(next).toBe(f);
           continue;
         }
         chords++;
-        if (targets.some((j) => b.mine[j])) expect(next.status).toBe("lost");
+        if (targets.some((j) => f.mine[j])) expect(next.status).toBe("lost");
         else {
-          const want = new Set(targets.flatMap((j) => Array.from(flood(b, j))));
-          expect(opened(b, next).sort((a, c) => a - c)).toEqual(Array.from(want).sort((a, c) => a - c));
+          const want = new Set(targets.flatMap((j) => Array.from(flood(f, j))));
+          expect(opened(f, next).sort((a, c) => a - c)).toEqual(Array.from(want).sort((a, c) => a - c));
         }
       }
     }
     expect(chords).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(0);
   });
 });
 
@@ -269,15 +276,18 @@ describe("the cabinet", () => {
       const { game, step, tap } = cabinet(seed);
       tap(40);
       const b = game.board;
-      const i = ALL.find((j) => b.open[j] && around(j).some((k) => !b.open[k]));
+      // an open number with something left to open besides its mines
+      const i = ALL.find((j) => b.open[j] && around(j).some((k) => !b.open[k] && !b.mine[k]));
       if (i === undefined || b.status !== "playing") continue;
       tried++;
+      for (const k of around(i)) if (b.mine[k]) tap(k, true);
+      const flagged = game.board;
       tap(i);
       step(0.6);
       tap(i);
-      expect(game.board).toBe(b);
+      expect(game.board).toBe(flagged);
       tap(i);
-      expect(game.board).not.toBe(b);
+      expect(game.board).not.toBe(flagged);
     }
     expect(tried).toBeGreaterThan(0);
   });
@@ -312,12 +322,12 @@ describe("the cabinet", () => {
         tap(ALL.find((i) => !game.board.open[i] && !game.board.mine[i])!);
       }
       // 71 safe cells, and 999 less the whole seconds since the first open
-      expect([game.over, game.score]).toEqual([true, 71 + 999 - 30]);
+      expect([game.over, game.score, game.endLine]).toEqual([true, 71 + 999 - 30, "You won"]);
     }
     const { game, tap } = cabinet(99);
     tap(40);
     const safe = total(game.board.open);
     tap(ALL.find((i) => game.board.mine[i])!);
-    expect([game.over, game.board.status, game.score]).toEqual([true, "lost", safe]);
+    expect([game.over, game.board.status, game.score, game.endLine]).toEqual([true, "lost", safe, undefined]);
   });
 });

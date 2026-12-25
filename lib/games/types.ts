@@ -58,6 +58,8 @@ export interface Game {
   readonly over: boolean;
   /** the rest of the state line, e.g. "level 3  lives 2" */
   readonly hud: string;
+  /** the end screen's heading in place of "Game over", read once the run is over */
+  readonly endLine?: string;
 }
 
 /** A cabinet a pointer plays directly: a tap at (x, y) in field units, flagging when `flag`. */
@@ -78,6 +80,8 @@ export interface GameDef {
   /** scale by whole device pixels rather than whole CSS pixels, to fill more of the frame */
   devicePixels?: boolean;
   /** the window this game asks for */
+  /** px of chrome around the screen, when the default is too much */
+  bezel?: number;
   winW: number;
   winH: number;
   /** which on-screen controls a touch device gets */

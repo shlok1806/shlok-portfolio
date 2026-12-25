@@ -87,6 +87,7 @@ export function GameFrame({ def }: { def: GameDef }) {
     score,
     best,
     hud,
+    endLine,
     hostRef,
     canvasRef,
     advance,
@@ -253,7 +254,7 @@ export function GameFrame({ def }: { def: GameDef }) {
               <p className="text-head font-bold text-accent-ink glow">
                 {state === "idle" && def.title}
                 {state === "paused" && "Paused"}
-                {state === "over" && "Game over"}
+                {state === "over" && endLine}
               </p>
 
               {state === "idle" && (

@@ -668,6 +668,16 @@ describe("the cabinet", () => {
     expect(next.over).toBe(false);
     expect(canMove(next.board)).toBe(true);
   });
+
+  it("ends with \"You won\" only when a 2048 tile is on the board", () => {
+    const game = G2048.create();
+    const end = (top: number) => {
+      const board = [[top, 4, 2, 4], [4, 2, 4, 2], [2, 4, 2, 4], [4, 2, 4, 2]];
+      Object.assign(game, { state: { board, score: 0, over: true } });
+      return game.endLine;
+    };
+    expect([end(1024), end(2048), end(4096)]).toEqual([undefined, "You won", "You won"]);
+  });
 });
 
 describe("swipeDir", () => {

@@ -73,6 +73,7 @@ export function useGameRunner(def: GameDef) {
   const [state, setState] = useState<RunState>("idle");
   const [score, setScore] = useState(0);
   const [hud, setHud] = useState("");
+  const [endLine, setEndLine] = useState("Game over");
   const [best, setBest] = useState(0);
 
   const hostRef = useRef<HTMLDivElement>(null);
@@ -126,7 +127,8 @@ export function useGameRunner(def: GameDef) {
      * fractional device pixels and the browser antialiases every edge, which
      * turns pixel art into mush - the one thing this look cannot survive.
      */
-    const fit = Math.min((cw - BEZEL * 2) / def.w, (ch - BEZEL * 2) / def.h);
+    const bezel = def.bezel ?? BEZEL;
+    const fit = Math.min((cw - bezel * 2) / def.w, (ch - bezel * 2) / def.h);
     const unit = def.devicePixels ? dpr : 1;
     const scale = Math.max(1, Math.floor(fit * unit)) / unit;
     const ox = Math.round(((cw - def.w * scale) / 2) * unit) / unit;
@@ -248,6 +250,7 @@ export function useGameRunner(def: GameDef) {
 
       if (game.over) {
         held.current.clear();
+        setEndLine(game.endLine ?? "Game over");
         setState("over");
         const prev = readBest(def.id);
         const next = writeBest(def.id, game.score);
@@ -359,6 +362,7 @@ export function useGameRunner(def: GameDef) {
     score,
     best,
     hud,
+    endLine,
     hostRef,
     canvasRef,
     advance,

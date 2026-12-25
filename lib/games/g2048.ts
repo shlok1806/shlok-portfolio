@@ -180,10 +180,16 @@ class Game2048 implements Game {
     return this.state.over;
   }
 
+  private get top() {
+    return Math.max(...this.state.board.flat());
+  }
+
+  get endLine() {
+    return this.top >= 2048 ? "You won" : undefined;
+  }
+
   get hud() {
-    let high = 0;
-    for (const row of this.state.board) for (const v of row) if (v > high) high = v;
-    return "top " + high;
+    return "top " + this.top;
   }
 
   update(dt: number, input: GameInput, sfx: Emit) {

@@ -3,6 +3,7 @@
  * 2187e37 (game.js). MIT, Copyright (c) 2019 Mu-An Chiou; the notice is in
  * THIRD_PARTY_NOTICES.md. Only the rules are taken: the board is drawn here in
  * the arcade's four shades, bitmap font, and its own small pixel flag and mine.
+ * Unlike the original, a chord needs as many flags around the number as it says.
  *
  * The rules live in pure functions that take the random source as an argument,
  * so the tests can drive them; MinesCabinet below is the cabinet around them.
@@ -111,8 +112,9 @@ export function flag(board: Board, i: number): Board {
 
 export function chord(board: Board, i: number): Board {
   if (board.status === "won" || board.status === "lost" || !board.open[i]) return board;
-  const targets = neighbours(i).filter((j) => !board.open[j] && !board.flag[j]);
-  if (!targets.length) return board;
+  const near = neighbours(i);
+  const targets = near.filter((j) => !board.open[j] && !board.flag[j]);
+  if (!targets.length || near.filter((j) => board.flag[j]).length !== around(board, i)) return board;
   let opened = board.open;
   for (const t of targets) opened = reveal({ ...board, open: opened }, t);
   return settle(board, opened);
@@ -146,6 +148,10 @@ class MinesCabinet implements MinesGame {
 
   get over() {
     return this.board.status === "won" || this.board.status === "lost";
+  }
+
+  get endLine() {
+    return this.board.status === "won" ? "You won" : undefined;
   }
 
   get hud() {
@@ -323,10 +329,12 @@ export const MINES_GAME: GameDef = {
   id: "mines",
   title: "mines",
   blurb: "Open every safe cell, flag the ten mines.",
-  controls: "Click opens, right click flags, double click a number opens around it; arrows, Space, B",
+  controls: "Click opens, right click flags, double click a fully flagged number opens the rest; arrows, Space, B",
   w: W,
   h: H,
   devicePixels: true,
+  // a thin frame, so a phone gets 40px cells instead of 35
+  bezel: 4,
   winW: 560,
   winH: 530,
   pad: "flag",
