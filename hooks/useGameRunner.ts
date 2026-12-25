@@ -141,11 +141,12 @@ export function useGameRunner(def: GameDef) {
      * turns pixel art into mush - the one thing this look cannot survive.
      */
     const fit = Math.min((cw - BEZEL * 2) / def.w, (ch - BEZEL * 2) / def.h);
-    const scale = Math.max(1, Math.floor(fit));
+    const unit = def.devicePixels ? dpr : 1;
+    const scale = Math.max(1, Math.floor(fit * unit)) / unit;
     const sw = def.w * scale;
     const sh = def.h * scale;
-    const ox = Math.round((cw - sw) / 2);
-    const oy = Math.round((ch - sh) / 2);
+    const ox = Math.round(((cw - sw) / 2) * unit) / unit;
+    const oy = Math.round(((ch - sh) / 2) * unit) / unit;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = palette.bezel;

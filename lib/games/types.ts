@@ -70,6 +70,8 @@ export interface GameDef {
   /** logical play field; the runner scales it to fit */
   w: number;
   h: number;
+  /** scale by whole device pixels rather than whole CSS pixels, to fill more of the frame */
+  devicePixels?: boolean;
   /** the window this game asks for */
   winW: number;
   winH: number;

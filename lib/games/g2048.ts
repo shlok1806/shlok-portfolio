@@ -322,8 +322,10 @@ export const G2048: GameDef = {
   controls: "Arrows or WASD to slide, B to undo one move",
   w: W,
   h: H,
+  devicePixels: true,
   winW: 560,
-  winH: 500,
+  // tall enough for three whole pixels per unit on a 1x screen
+  winH: 530,
   pad: "dpad",
   create: () => new Game2048(),
 };

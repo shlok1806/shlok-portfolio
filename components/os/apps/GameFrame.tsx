@@ -242,7 +242,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           SCORE <b>{digits(score)}</b>
         </span>
         {!touch && <span className="shrink-0">HI {digits(best)}</span>}
-        <span className={def.id === "2048" ? "truncate max-[359px]:hidden" : "truncate"}>{hud}</span>
+        <span className={def.id === "2048" ? "truncate [@media(max-width:359px)]:hidden" : "truncate"}>{hud}</span>
         {touch ? (
           /*
             Pause and restart were P and R and nothing else, and the line that
