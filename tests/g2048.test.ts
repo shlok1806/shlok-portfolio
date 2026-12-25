@@ -1,15 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canMove,
   G2048,
   move,
   newGame,
   slide,
+  slidePaths,
   spawnTile,
   type Board,
   type Dir,
   type State,
 } from "@/lib/games/g2048";
+import { swipeDir } from "@/lib/games/swipeDir";
 import type { Btn, Emit, Game, GameInput, SfxName } from "@/lib/games/types";
 
 /* ---------- a small seeded generator, so every run sees the same boards ---------- */
@@ -338,6 +340,19 @@ function keyInput(keys: Btn[]): GameInput {
 const noopSfx: Emit = (_n: SfxName) => {};
 const press = (game: Game, keys: Btn[], sfx: Emit = noopSfx) =>
   game.update(1 / 60, keyInput(keys), sfx);
+/** Lets any slide/pop animation finish. */
+const settle = (game: Game) => {
+  for (let i = 0; i < 6; i++) game.update(0.05, keyInput([]), noopSfx);
+};
+const setMatchMedia = (matches: boolean) => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: () => ({ matches }),
+  });
+};
+beforeEach(() => {
+  setMatchMedia(true);
+});
 
 /** The pixels a game paints, as colour and rectangle calls, so frames compare. */
 function paint(game: Game): string {
@@ -364,6 +379,146 @@ function paint(game: Game): string {
   return ops.join("|");
 }
 
+describe("pop animation", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setMatchMedia(true);
+  });
+
+  const CELL = 31;
+  const SH = ["#eee", "#aaa", "#555", "#111"];
+  const PALETTE = { shades: SH, bezel: "#000" };
+  /** Glyph pixel bitmaps (3 wide, 6 rows) for the digits a tile label can show. */
+  const DIGIT_BITS: Record<string, string[]> = {
+    "0": ["111", "101", "101", "101", "101", "111"],
+    "2": ["111", "001", "111", "100", "100", "111"],
+  };
+
+  /**
+   * A fake canvas that records, per tile drawn, the translate in effect for each
+   * CELL x CELL fill and the glyph pixels painted right after it, so a label can
+   * be read back. Tiles are keyed by their translated position.
+   */
+  function recordingCtx() {
+    const tiles: { pos: string; label: string }[] = [];
+    let tx = 0;
+    let ty = 0;
+    const stack: [number, number][] = [];
+    let cur: { pos: string; px: { x: number; y: number }[] } | null = null;
+    let style = "";
+    const flush = () => {
+      if (!cur) return;
+      let label = "";
+      if (cur.px.length) {
+        const xs = cur.px.map((p) => p.x);
+        const ys = cur.px.map((p) => p.y);
+        const x0 = Math.min(...xs);
+        const y0 = Math.min(...ys);
+        const size = Math.max(...xs) - x0 + 1 >= 6 ? 2 : 1;
+        for (let i = 0; i < 8; i++) {
+          const ox = x0 + i * 4 * size;
+          const bits: string[] = [];
+          for (let row = 0; row < 6; row++) {
+            let b = "";
+            for (let col = 0; col < 3; col++) {
+              b += cur.px.some((p) => p.x === ox + col * size && p.y === y0 + row * size) ? "1" : "0";
+            }
+            bits.push(b);
+          }
+          const hit = Object.entries(DIGIT_BITS).find(([, d]) => d.join() === bits.join());
+          if (hit) label += hit[0];
+        }
+      }
+      tiles.push({ pos: cur.pos, label: label || "?" });
+      cur = null;
+    };
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get(_t, prop) {
+        if (prop === "save") return () => stack.push([tx, ty]);
+        if (prop === "restore") {
+          return () => {
+            flush();
+            const p = stack.pop();
+            if (p) [tx, ty] = p;
+          };
+        }
+        if (prop === "translate")
+          return (x: number, y: number) => {
+            tx += x;
+            ty += y;
+          };
+        if (prop === "fillRect")
+          return (x: number, y: number, w: number, h: number) => {
+            if (w === CELL && h === CELL) {
+              flush();
+              cur = { pos: Math.round(tx) + "," + Math.round(ty), px: [] };
+            } else if (w === 1 && h === 1 && cur && style !== SH[0] && style !== SH[1]) {
+              cur.px.push({ x: x + Math.round(tx), y: y + Math.round(ty) });
+            }
+          };
+        return () => {};
+      },
+      set(_t, prop, value) {
+        if (prop === "fillStyle") style = String(value);
+        return true;
+      },
+    });
+    return { ctx: ctx as CanvasRenderingContext2D, tiles, done: () => flush() };
+  }
+
+  it("draws a 0 tile nowhere and one tile per non-zero cell once the slide has landed", () => {
+    setMatchMedia(false);
+    let animations = 0;
+    for (let seed = 0; seed < 10; seed++) {
+      const rng = seeded(700 + seed);
+      vi.spyOn(Math, "random").mockImplementation(rng);
+      const game = G2048.create();
+      const settledBefore = recordingCtx();
+      game.draw(settledBefore.ctx, PALETTE);
+      settledBefore.done();
+      let settledPositions = new Set(settledBefore.tiles.map((t) => t.pos));
+      for (let i = 0; i < 40 && !game.over; i++) {
+        const dir = DIRS[Math.floor(rng() * 4)];
+        press(game, [dir]);
+        // slide still running: a moved tile slides from its old cell, so the
+        // tile positions equal the settled ones (no extra tiles, no 0 tiles)
+        const mid = recordingCtx();
+        game.update(0.03, keyInput([]), noopSfx);
+        game.draw(mid.ctx, PALETTE);
+        mid.done();
+        const midPositions = new Set(mid.tiles.map((t) => t.pos));
+        // the slide has landed: every tile sits at a cell of the new board
+        const landed = recordingCtx();
+        game.update(0.08, keyInput([]), noopSfx);
+        game.draw(landed.ctx, PALETTE);
+        landed.done();
+        const landedPositions = new Set(landed.tiles.map((t) => t.pos));
+        expect(landedPositions.size).toBe(settledPositions.size);
+        // after the slide has landed, no tile is labelled "0"
+        expect(landed.tiles.some((t) => t.label === "0")).toBe(false);
+        // the pop has finished: the settled board
+        settle(game);
+        const finalCtx = recordingCtx();
+        game.draw(finalCtx.ctx, PALETTE);
+        finalCtx.done();
+        const finalPositions = new Set(finalCtx.tiles.map((t) => t.pos));
+        expect(landedPositions.size).toBe(finalPositions.size);
+        // only the same cells are drawn after landing as on the settled board
+        for (const p of landedPositions) expect(finalPositions.has(p)).toBe(true);
+        // during the slide, no tile is added for an empty cell of the new board
+        expect(midPositions.size).toBeLessThanOrEqual(finalPositions.size);
+        if (finalCtx.tiles.some((t, k) => {
+          const b = settledBefore.tiles[k];
+          return !b || b.pos !== t.pos || b.label !== t.label;
+        })) animations++;
+        settledPositions = finalPositions;
+      }
+      vi.restoreAllMocks();
+    }
+    expect(animations).toBeGreaterThan(0);
+  });
+});
+
 describe("undo restores the exact board and score", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -380,6 +535,7 @@ describe("undo restores the exact board and score", () => {
       let moved = false;
       for (const dir of DIRS) {
         press(game, [dir]);
+        settle(game);
         if (paint(game) !== before.frame) {
           moved = true;
           const after = { score: game.score, hud: game.hud, frame: paint(game) };
@@ -413,6 +569,7 @@ describe("undo restores the exact board and score", () => {
       const dir = DIRS[Math.floor(seeded(500 + i)() * 4)];
       const prev = { score: game.score, hud: game.hud, frame: paint(game) };
       press(game, [dir]);
+      settle(game);
       if (paint(game) === prev.frame) continue;
       press(game, ["b"]);
       expect(game.score).toBe(prev.score);
@@ -509,5 +666,59 @@ describe("the cabinet", () => {
     expect(next.score).toBe(2048);
     expect(next.over).toBe(false);
     expect(canMove(next.board)).toBe(true);
+  });
+});
+
+describe("swipeDir", () => {
+  const flip = { up: "down", down: "up", left: "right", right: "left" } as const;
+
+  it("follows the threshold, the larger axis and its sign", () => {
+    const rand = seeded(20);
+    const r = () => Math.round((rand() * 2 - 1) * 200);
+    for (let i = 0; i < RUNS * 10; i++) {
+      const dx = r();
+      const dy = r();
+      const d = swipeDir(dx, dy);
+      const ax = Math.abs(dx);
+      const ay = Math.abs(dy);
+      if (ax < 24 && ay < 24) expect(d).toBeNull();
+      else if (ax === ay) expect(d).toBeNull();
+      else if (ax > ay) expect(d).toBe(dx > 0 ? "right" : "left");
+      else expect(d).toBe(dy > 0 ? "down" : "up");
+
+      // mirroring either delta flips the direction, or leaves a null
+      expect(swipeDir(-dx, dy)).toBe(d && (d === "left" || d === "right" ? flip[d] : d));
+      expect(swipeDir(dx, -dy)).toBe(d && (d === "up" || d === "down" ? flip[d] : d));
+    }
+  });
+
+  it("null just under the threshold, a direction at it, and on a tie", () => {
+    for (const v of [23.99, -23.5, 0, 10]) expect(swipeDir(v, -v)).toBeNull();
+    expect(swipeDir(24, 0)).toBe("right");
+    expect(swipeDir(-24, 0)).toBe("left");
+    expect(swipeDir(0, 24)).toBe("down");
+    expect(swipeDir(0, -24)).toBe("up");
+    expect(swipeDir(40, 40)).toBeNull();
+    expect(swipeDir(-40, 40)).toBeNull();
+  });
+});
+
+describe("slidePaths", () => {
+  it("applying the paths to the old board gives the slide", () => {
+    const rand = seeded(21);
+    for (let i = 0; i < RUNS; i++) {
+      const board = randomBoard(rand);
+      for (const dir of DIRS) {
+        const out = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+        const paths = slidePaths(board, dir);
+        for (const p of paths) {
+          expect(p.v).toBe(board[p.from[0]][p.from[1]]);
+          expect(p.v).not.toBe(0);
+          out[p.to[0]][p.to[1]] += p.v;
+        }
+        expect(out).toEqual(slide(board, dir).board);
+        expect(paths.filter((p) => board[p.from[0]][p.from[1]] !== 0).length).toBe(count(board));
+      }
+    }
   });
 });

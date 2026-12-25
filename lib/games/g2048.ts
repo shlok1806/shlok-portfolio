@@ -7,6 +7,7 @@
  * The rules live in pure functions that take the random source as an argument,
  * so the tests can drive them; G2048 below is the cabinet around them.
  */
+import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { drawText, GLYPH_H, textWidth } from "./pixelfont";
 import type { Emit, Game, GameDef, GameInput, Palette } from "./types";
 
@@ -89,6 +90,30 @@ export function slide(board: Board, dir: Dir): { board: Board; gained: number } 
   return { board: next, gained };
 }
 
+/** Where each tile of `board` travels in a slide: the tile's value and its old and new cell. Uses the same lanes as slide(). */
+export function slidePaths(
+  board: Board,
+  dir: Dir,
+): { v: number; from: [number, number]; to: [number, number] }[] {
+  const paths: { v: number; from: [number, number]; to: [number, number] }[] = [];
+  for (let i = 0; i < SIZE; i++) {
+    const cells = lane(dir, i);
+    const tiles = cells.filter(([r, c]) => board[r][c] !== 0);
+    const out = slideLine(cells.map(([r, c]) => board[r][c])).line;
+    let t = 0;
+    out.forEach((v, k) => {
+      if (!v) return;
+      const a = tiles[t++];
+      paths.push({ v: board[a[0]][a[1]], from: a, to: cells[k] });
+      if (v !== board[a[0]][a[1]]) {
+        const b = tiles[t++];
+        paths.push({ v: board[b[0]][b[1]], from: b, to: cells[k] });
+      }
+    });
+  }
+  return paths;
+}
+
 export function sameBoard(a: Board, b: Board): boolean {
   return a.every((row, r) => row.every((v, c) => v === b[r][c]));
 }
@@ -126,10 +151,24 @@ const H = 139;
 const CELL = 31;
 const GAP = 3;
 
+/** Seconds: tiles slide for SLIDE, then the merged and new tiles pop for POP. */
+const SLIDE = 0.06;
+const POP = 0.05;
+const ANIM = SLIDE + POP;
+
+interface Anim {
+  t: number;
+  /** tiles of the old board sliding, with their cells (value = the tile's old value, even for a pair that merges) */
+  paths: { v: number; from: [number, number]; to: [number, number] }[];
+  /** merged and new cells that pop once the slide lands */
+  pop: Set<string>;
+}
+
 class Game2048 implements Game {
   private state: State;
   /** the position before the last move that changed the board; one undo only */
   private undo: State | null = null;
+  private anim: Anim | null = null;
 
   score = 0;
 
@@ -144,10 +183,10 @@ class Game2048 implements Game {
   get hud() {
     let high = 0;
     for (const row of this.state.board) for (const v of row) if (v > high) high = v;
-    return "top tile " + high + (this.undo ? " · undo ready" : "");
+    return "top " + high;
   }
 
-  update(_dt: number, input: GameInput, sfx: Emit) {
+  update(dt: number, input: GameInput, sfx: Emit) {
     if (this.state.over) return;
 
     if (input.pressed("b")) {
@@ -155,6 +194,7 @@ class Game2048 implements Game {
       this.state = this.undo;
       this.score = this.state.score;
       this.undo = null;
+      this.anim = null;
       sfx("rotate");
       return;
     }
@@ -168,15 +208,65 @@ class Game2048 implements Game {
           : input.pressed("right")
             ? "right"
             : null;
-    if (!dir) return;
+    if (!dir) {
+      if (this.anim && (this.anim.t += dt) >= ANIM) this.anim = null;
+      return;
+    }
 
-    const next = move(this.state, dir, Math.random);
-    if (next === this.state) return;
-    const gained = next.score - this.state.score;
-    this.undo = this.state;
+    const prev = this.state;
+    const next = move(prev, dir, Math.random);
+    if (next === prev) return;
+    const gained = next.score - prev.score;
+    this.undo = prev;
     this.state = next;
     this.score = next.score;
+    this.anim = null;
+    if (!next.over && !prefersReducedMotion()) {
+      const paths = slidePaths(prev.board, dir);
+      const pop = new Set<string>();
+      const moved = new Set<number>();
+      for (const p of paths) {
+        const k = p.to[0] * SIZE + p.to[1];
+        if (moved.has(k)) pop.add(p.to[0] + "," + p.to[1]); // a merge
+        else moved.add(k);
+      }
+      for (let r = 0; r < SIZE; r++)
+        for (let c = 0; c < SIZE; c++)
+          if (!moved.has(r * SIZE + c) && next.board[r][c] !== 0) pop.add(r + "," + c); // the new tile
+      this.anim = { t: 0, paths, pop };
+    }
     sfx(next.over ? "over" : gained > 0 ? "brick" : "move");
+  }
+
+  /** One tile; `s` in (0, 1] shrinks it about its cell's centre. */
+  private tile(g: CanvasRenderingContext2D, sh: Palette["shades"], r: number, c: number, v: number, s = 1) {
+    const x = GAP + c * (CELL + GAP);
+    const y = GAP + r * (CELL + GAP);
+    if (s < 1) {
+      g.save();
+      g.translate(x + CELL / 2, y + CELL / 2);
+      g.scale(s, s);
+      g.translate(-(x + CELL / 2), -(y + CELL / 2));
+    }
+    const face = v <= 4 ? 0 : v <= 16 ? 1 : v <= 64 ? 2 : 3;
+    g.fillStyle = sh[3];
+    g.fillRect(x, y, CELL, CELL);
+    g.fillStyle = sh[face];
+    g.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+
+    const label = String(v);
+    const ink = face <= 1 ? sh[3] : sh[0];
+    const tw = textWidth(label);
+    if (2 * tw <= CELL - 4) {
+      g.save();
+      g.translate(x + Math.round((CELL - 2 * tw) / 2), y + Math.round((CELL - 2 * GLYPH_H) / 2));
+      g.scale(2, 2);
+      drawText(g, label, 0, 0, ink);
+      g.restore();
+    } else {
+      drawText(g, label, x + Math.round((CELL - tw) / 2), y + Math.round((CELL - GLYPH_H) / 2), ink);
+    }
+    if (s < 1) g.restore();
   }
 
   draw(g: CanvasRenderingContext2D, p: Palette) {
@@ -185,37 +275,42 @@ class Game2048 implements Game {
     g.fillStyle = sh[0];
     g.fillRect(0, 0, W, H);
 
-    for (let r = 0; r < SIZE; r++) {
+    const a = this.anim;
+    if (!a) {
+      for (let r = 0; r < SIZE; r++)
+        for (let c = 0; c < SIZE; c++) {
+          const v = this.state.board[r][c];
+          if (v) this.tile(g, sh, r, c, v);
+          else {
+            g.fillStyle = sh[1];
+            g.fillRect(GAP + c * (CELL + GAP) + (CELL - 3) / 2, GAP + r * (CELL + GAP) + (CELL - 3) / 2, 3, 3);
+          }
+        }
+      return;
+    }
+
+    const p1 = Math.min(1, a.t / SLIDE);
+    const p2 = Math.min(1, Math.max(0, (a.t - SLIDE) / POP));
+    for (let r = 0; r < SIZE; r++)
       for (let c = 0; c < SIZE; c++) {
-        const x = GAP + c * (CELL + GAP);
-        const y = GAP + r * (CELL + GAP);
-        const v = this.state.board[r][c];
-
-        if (!v) {
-          g.fillStyle = sh[1];
-          g.fillRect(x + (CELL - 3) / 2, y + (CELL - 3) / 2, 3, 3);
-          continue;
-        }
-
-        const face = v <= 4 ? 0 : v <= 16 ? 1 : v <= 64 ? 2 : 3;
-        g.fillStyle = sh[3];
-        g.fillRect(x, y, CELL, CELL);
-        g.fillStyle = sh[face];
-        g.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
-
-        const label = String(v);
-        const ink = face <= 1 ? sh[3] : sh[0];
-        const tw = textWidth(label);
-        if (2 * tw <= CELL - 4) {
-          g.save();
-          g.translate(x + Math.round((CELL - 2 * tw) / 2), y + Math.round((CELL - 2 * GLYPH_H) / 2));
-          g.scale(2, 2);
-          drawText(g, label, 0, 0, ink);
-          g.restore();
-        } else {
-          drawText(g, label, x + Math.round((CELL - tw) / 2), y + Math.round((CELL - GLYPH_H) / 2), ink);
-        }
+        g.fillStyle = sh[1];
+        g.fillRect(GAP + c * (CELL + GAP) + (CELL - 3) / 2, GAP + r * (CELL + GAP) + (CELL - 3) / 2, 3, 3);
       }
+    for (const path of a.paths) {
+      const [fr, fc] = path.from;
+      const [tr, tc] = path.to;
+      g.save();
+      g.translate(
+        Math.round((tc - fc) * (CELL + GAP) * p1),
+        Math.round((tr - fr) * (CELL + GAP) * p1),
+      );
+      this.tile(g, sh, fr, fc, path.v);
+      g.restore();
+    }
+    if (a.t >= SLIDE) {
+      for (let r = 0; r < SIZE; r++)
+        for (let c = 0; c < SIZE; c++)
+          if (a.pop.has(r + "," + c)) this.tile(g, sh, r, c, this.state.board[r][c], 0.5 + 0.5 * p2);
     }
   }
 }

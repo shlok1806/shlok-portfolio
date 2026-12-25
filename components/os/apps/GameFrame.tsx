@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useGameRunner } from "@/hooks/useGameRunner";
+import { swipeDir } from "@/lib/games/swipeDir";
 import type { Btn, GameDef } from "@/lib/games/types";
 
 /*
@@ -98,6 +99,9 @@ export function GameFrame({ def }: { def: GameDef }) {
     hostRef.current?.focus();
   }, [hostRef]);
 
+  // Where a touch finger went down on the board, for 2048 swipes
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+
   const Key = (p: { btn: Btn; label: string; wide?: boolean }) => (
     <PadKey {...p} press={press} release={release} />
   );
@@ -114,10 +118,25 @@ export function GameFrame({ def }: { def: GameDef }) {
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onBlur={onBlur}
-        onPointerDown={() => {
+        onPointerDown={(e) => {
           hostRef.current?.focus();
           // A one-button game is played by clicking the field itself
           if (def.pad === "tap" && state === "playing") press("a");
+          if (def.id === "2048" && e.pointerType === "touch")
+            swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          swipe.current = null;
+          if (!s || s.id !== e.pointerId || state !== "playing") return;
+          const dir = swipeDir(e.clientX - s.x, e.clientY - s.y);
+          if (dir) {
+            press(dir);
+            release(dir);
+          }
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
         }}
         style={{ touchAction: "none" }}
         className="relative min-h-0 flex-1 focus:outline-none"
@@ -181,14 +200,12 @@ export function GameFrame({ def }: { def: GameDef }) {
                 </div>
                 <Key btn="right" label="→" />
               </div>
-              <div className="ml-auto flex gap-1">
-                <div className="w-[104px]">
-                  {def.id === "2048" ? (
-                    <Key btn="b" label="UNDO" wide />
-                  ) : (
-                    <Key btn="a" label="GO" wide />
-                  )}
-                </div>
+              <div className="ml-auto flex w-[104px]">
+                {def.id === "2048" ? (
+                  <Key btn="b" label="UNDO" wide />
+                ) : (
+                  <Key btn="a" label="GO" wide />
+                )}
               </div>
             </>
           )}
@@ -220,12 +237,12 @@ export function GameFrame({ def }: { def: GameDef }) {
       )}
 
       {/* Tabular throughout: the score, and the HUD beside it, change every few frames */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-1.5 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-secondary px-3 py-1.5 coarse:pr-2 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
         <span className="shrink-0 text-secondary-foreground">
           SCORE <b>{digits(score)}</b>
         </span>
         {!touch && <span className="shrink-0">HI {digits(best)}</span>}
-        <span className="truncate">{hud}</span>
+        <span className="whitespace-nowrap">{hud}</span>
         {touch ? (
           /*
             Pause and restart were P and R and nothing else, and the line that
