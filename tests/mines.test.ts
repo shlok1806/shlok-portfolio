@@ -282,6 +282,25 @@ describe("the cabinet", () => {
     expect(tried).toBeGreaterThan(0);
   });
 
+  it("scores a game played by keyboard the same way", () => {
+    let wins = 0;
+    for (let seed = 0; seed < 10; seed++) {
+      const { game, step } = cabinet(seed);
+      step(0.001, "a");
+      if (game.board.status !== "playing") continue;
+      step(30);
+      while (game.board.status === "playing") {
+        const i = ALL.find((j) => !game.board.open[j] && !game.board.mine[j])!;
+        while (game.cursor % 9 !== i % 9) step(0.001, game.cursor % 9 < i % 9 ? "right" : "left");
+        while (game.cursor !== i) step(0.001, game.cursor < i ? "down" : "up");
+        step(0.001, "a");
+      }
+      wins++;
+      expect([game.over, game.score]).toEqual([true, 71 + 999 - 30]);
+    }
+    expect(wins).toBeGreaterThan(0);
+  });
+
   it("scores safe cells opened, adds a time bonus only on a win, and is over only then or on a mine", () => {
     for (let seed = 0; seed < 20; seed++) {
       const { game, step, tap } = cabinet(seed);
