@@ -7,9 +7,18 @@ import { subscribeZoom, type Rect } from "@/lib/os/zoom";
 const STEPS = 8;
 const DURATION = 160;
 
+/** One side of the outline: a light line with a dark one on each side of it, so it shows on any picture */
+const LINE = 4;
+const stripes = (to: string) =>
+  `linear-gradient(to ${to}, hsl(var(--on-desktop-shadow)) 1px, hsl(var(--on-desktop)) 1px 3px, hsl(var(--on-desktop-shadow)) 3px)`;
+const ACROSS = { width: 1, height: LINE, background: stripes("bottom") };
+const DOWN = { width: LINE, height: 1, background: stripes("right") };
+
 /**
- * The dashed rectangle that steps between two geometries. Driven straight
- * through the DOM: eight style writes over 160ms is not worth a render.
+ * The rectangle that steps between two geometries. Four sides, each one pixel
+ * long and scaled to its length: a transform moves nothing else on the page,
+ * and a side only gets longer, never thicker. Driven straight through the DOM:
+ * eight style writes over 160ms is not worth a render.
  */
 export function ZoomOutline() {
   const ref = useRef<HTMLDivElement>(null);
@@ -32,10 +41,14 @@ export function ZoomOutline() {
 
         const paint = (t: number) => {
           const at = (a: number, b: number) => Math.round(a + (b - a) * t);
-          el.style.left = `${at(from.x, to.x)}px`;
-          el.style.top = `${at(from.y, to.y)}px`;
-          el.style.width = `${at(from.w, to.w)}px`;
-          el.style.height = `${at(from.h, to.h)}px`;
+          const [x, y, w, h] = [at(from.x, to.x), at(from.y, to.y), at(from.w, to.w), at(from.h, to.h)];
+          const sides = [
+            `translate(${x}px, ${y}px) scaleX(${w})`,
+            `translate(${x}px, ${y + h - LINE}px) scaleX(${w})`,
+            `translate(${x}px, ${y}px) scaleY(${h})`,
+            `translate(${x + w - LINE}px, ${y}px) scaleY(${h})`,
+          ];
+          sides.forEach((side, i) => ((el.children[i] as HTMLElement).style.transform = side));
         };
 
         let step = 0;
@@ -69,12 +82,12 @@ export function ZoomOutline() {
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed z-[79] border-2 border-dashed"
-      style={{
-        visibility: "hidden",
-        borderColor: "hsl(var(--on-desktop))",
-        boxShadow: "0 0 0 1px hsl(var(--on-desktop-shadow) / 0.6)",
-      }}
-    />
+      className="pointer-events-none fixed left-0 top-0 z-[79]"
+      style={{ visibility: "hidden" }}
+    >
+      {[ACROSS, ACROSS, DOWN, DOWN].map((side, i) => (
+        <span key={i} className="absolute left-0 top-0 origin-top-left" style={side} />
+      ))}
+    </div>
   );
 }

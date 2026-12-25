@@ -8,6 +8,7 @@ import { NO_INSETS, readSafeArea } from "@/lib/os/safeArea";
 import { ariaShortcut, keyLabel, shortcutFor } from "@/lib/os/shortcuts";
 import { playSfx } from "@/lib/sfx";
 import { useApplePlatform } from "@/hooks/useApplePlatform";
+import { useWholeLines } from "@/hooks/useWholeLines";
 import {
   addSample,
   catchReturn,
@@ -71,7 +72,7 @@ const pull = (g: { base: number; startY: number }, y: number) => {
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
 /*
- * The four resize corners. Motif put a handle on every corner and edge of the
+ * The four resize corners. mwm put a handle on every corner and edge of the
  * frame; corners alone cover every resize a visitor actually makes, and they
  * do it without an edge strip stealing pointer events from the content. Their
  * geometry is .resize-corner in app/globals.css.
@@ -85,7 +86,7 @@ const CORNERS: { corner: Corner; cursor: string }[] = [
 
 /*
  * Escape closes the focused window and no other, so only the focused window's
- * close button claims it. Nothing else on the title bar has a key; Motif bound
+ * close button claims it. Nothing else on the title bar has a key; mwm bound
  * them to the window menu, which this desktop does not have.
  */
 const CLOSE_KEYS = shortcutFor("close-window")?.keys;
@@ -119,10 +120,14 @@ function TitleButton({
       // Tooltips need a pointer that hovers; a finger gets none
       title={touch ? undefined : keys ? `${action} (${keyLabel(keys, apple)})` : action}
       aria-keyshortcuts={!touch && keys ? ariaShortcut(keys, apple) : undefined}
-      className="group grid h-6 w-6 place-items-center coarse:h-11 coarse:w-11"
+      className="group grid h-7 w-8 place-items-center coarse:h-11 coarse:w-11"
     >
-      {/* The glyph is the 16px grid at 1:1 inside a 1px bevel, so it never blurs */}
-      <span className="bevel-thin grid h-[18px] w-[18px] place-items-center bg-secondary leading-none text-secondary-foreground group-active:bevel-in coarse:h-6 coarse:w-6">
+      {/* A key: raised, pressed in under the pointer, and red when it is the one that closes */}
+      <span
+        className={`bevel-thin grid h-7 w-7 place-items-center bg-secondary text-secondary-foreground group-active:bevel-in coarse:h-9 coarse:w-9 ${
+          action === "Close" ? "group-hover:bg-destructive group-hover:text-destructive-foreground" : "group-hover:bg-card"
+        }`}
+      >
         {children}
       </span>
     </button>
@@ -145,6 +150,7 @@ export function Window({
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useWholeLines(contentRef);
   const gesture = useRef<Gesture | null>(null);
   // The safe area as it stood when the gesture began; read once, not per sample
   const safe = useRef(NO_INSETS);
@@ -192,6 +198,7 @@ export function Window({
     returning.current = null;
     el.style.transform = "";
     el.style.willChange = "";
+    delete el.dataset.held;
     const active = document.activeElement;
     if (active instanceof HTMLElement && el.contains(active)) active.blur();
   }, [away]);
@@ -256,6 +263,7 @@ export function Window({
     }
     gesture.current = null;
     el.style.willChange = "";
+    delete el.dataset.held;
     if (g.kind === "move") {
       // The drag rode on a transform; hand the final spot back as geometry
       el.style.transform = "";
@@ -370,6 +378,8 @@ export function Window({
     if (!el) return;
     safe.current = readSafeArea();
     el.style.willChange = "transform";
+    // Carried: .window lifts its shadow for as long as this is set
+    el.dataset.held = "move";
     gesture.current = {
       kind: "move",
       startX: e.clientX,
@@ -388,6 +398,7 @@ export function Window({
     const el = ref.current;
     if (!el) return;
     safe.current = readSafeArea();
+    el.dataset.held = "size";
     gesture.current = {
       kind: "resize",
       corner,
@@ -408,7 +419,9 @@ export function Window({
       aria-label={win.title}
       aria-hidden={away || undefined}
       onPointerDown={onFocus}
-      className="bevel-out absolute flex-col bg-secondary"
+      data-front={focused || undefined}
+      data-full={win.maximized || undefined}
+      className="window absolute flex-col"
       style={{
         display: away ? "none" : "flex",
         visibility: hidden ? "hidden" : undefined,
@@ -419,34 +432,19 @@ export function Window({
         width: win.w,
         height: win.h,
         zIndex: win.z,
-        /*
-         * A hard offset shadow, never a blur: the focused window sits a full
-         * pixel higher off the root window than the rest.
-         */
-        boxShadow: focused
-          ? "3px 3px 0 hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--bevel-dark))"
-          : "1px 1px 0 hsl(0 0% 0% / 0.25)",
       }}
     >
       <div
         onPointerDown={startMove}
         onDoubleClick={onToggleMaximize}
         style={{ touchAction: "none" }}
-        className={`flex h-[26px] shrink-0 select-none items-center gap-1.5 px-1 coarse:h-11 ${
+        className={`flex shrink-0 select-none items-center gap-3 pl-2.5 pr-[3px] ${
           focused ? "titlebar-active" : "titlebar-idle"
         } ${win.maximized ? "cursor-default" : "cursor-move"}`}
       >
-        {/* The system-menu bar Motif drew at the left of every title */}
-        <span
-          aria-hidden
-          className="bevel-thin grid h-[18px] w-[18px] shrink-0 place-items-center bg-secondary text-secondary-foreground coarse:h-6 coarse:w-6"
-        >
-          <PixelIcon name="sysmenu" size={16} />
-        </span>
-        <span className="truncate px-1 text-[13px] font-bold leading-none tracking-tight">
-          {win.title}
-        </span>
-        <div className={`ml-auto flex items-center ${touch ? "-mr-1.5" : "-mr-[3px]"}`}>
+        <span className="truncate text-ui font-bold">{win.title}</span>
+        <span aria-hidden className="studs min-w-0 flex-1" />
+        <div className="flex shrink-0 items-center">
           <TitleButton onClick={() => onMinimize()} label={`Minimize ${win.title}`} action="Minimize" touch={touch}>
             <PixelIcon name="minimize" size={16} />
           </TitleButton>
@@ -483,7 +481,7 @@ export function Window({
         onFocus={(e) => {
           lastFocus.current = e.target;
         }}
-        className="bevel-in m-[3px] mt-0 min-h-0 flex-1 select-text overflow-auto bg-card focus:outline-none"
+        className="bevel-in window-well min-h-0 flex-1 select-text overflow-auto bg-card focus:outline-none"
         style={{ WebkitTouchCallout: "default" }}
       >
         {children}
@@ -500,12 +498,8 @@ export function Window({
           <div
             aria-hidden
             onPointerDown={startResize("se")}
-            className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize"
-            style={{
-              touchAction: "none",
-              background:
-                "linear-gradient(135deg, transparent 0 40%, hsl(var(--bevel-dark)) 40% 52%, hsl(var(--bevel-light)) 52% 60%, transparent 60% 72%, hsl(var(--bevel-dark)) 72% 84%, hsl(var(--bevel-light)) 84% 92%, transparent 92%)",
-            }}
+            className="grip absolute cursor-nwse-resize"
+            style={{ touchAction: "none" }}
           />
           {CORNERS.map(({ corner, cursor }) => (
             <div

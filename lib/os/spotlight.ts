@@ -52,18 +52,17 @@ export interface SpotlightSources {
 }
 
 /*
- * Words a visitor might type for an app whose title is a filename. Nobody
- * searches for "skills.json"; they search for what is in it.
+ * Words a visitor might type for an app besides its title: what is in it.
  */
 const APP_WORDS: Record<string, string> = {
   resume: "cv",
   "resume-pdf": "cv",
   experience: "work jobs career",
-  sysinfo: "about system machine",
+  sysinfo: "about me profile",
   contact: "email mail reach",
   games: "arcade play",
   audio: "music songs record",
-  top: "processes",
+  top: "running now",
   skills: "languages tools stack",
   education: "school university degree",
   xclock: "clock time",
@@ -112,7 +111,8 @@ export function spotlightItems(s: SpotlightSources): SpotlightItem[] {
       .map<SpotlightItem>((a) => ({
         id: a.id,
         kind: "download",
-        label: `Download ${a.title}`,
+        // The name that the file is saved under
+        label: `Download ${a.download?.split("/").pop()}`,
         hint: "",
         keywords: words(a.id, a.title, APP_WORDS[a.id] ?? "", "download save file"),
         icon: "download",

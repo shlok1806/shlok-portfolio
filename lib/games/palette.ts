@@ -27,7 +27,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
  * A DMG screen was four tones of one hue and nothing else, which is why its
  * sprites still read at 8 pixels across. Borrowing the theme's hue and holding
  * the lightness steps fixed gives every tube the same legibility: pale green
- * under the console theme, four greys under twm, pale blue on Motif and CDE.
+ * under the console theme, four greys under twm.
  *
  * The screen stays light on the dark themes on purpose - a lit handheld held
  * over a dark desk is the look, and inverting it would cost the contrast the

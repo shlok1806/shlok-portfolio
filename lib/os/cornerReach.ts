@@ -10,7 +10,8 @@
  * would land on another window's title bar keeps only its inside part.
  *
  * The numbers mirror the CSS: a corner is 24px under a mouse and 44px under a
- * finger, and a title bar is 26px or 44px below the window's 2px bevel.
+ * finger, and the buttons of a title bar end 33px or 47px below the top of its
+ * window. The strip of bar under them may be covered: there is nothing on it.
  */
 
 export type Corner = "nw" | "ne" | "sw" | "se";
@@ -30,8 +31,6 @@ interface Placed extends Box {
   minimized: boolean;
 }
 
-const BEVEL = 2;
-
 const intersect = (a: Box, b: Box): Box | null => {
   const x = Math.max(a.x, b.x);
   const y = Math.max(a.y, b.y);
@@ -48,7 +47,7 @@ const contains = (outer: Box, inner: Box) =>
 
 export function cornerReach(win: Placed, windows: Placed[], coarse: boolean): Reach {
   const hit = coarse ? 44 : 24;
-  const title = BEVEL + (coarse ? 44 : 26);
+  const title = coarse ? 47 : 33;
   const bars = windows
     .filter((o) => o.id !== win.id && !o.minimized)
     .map((o) => ({ x: o.x, y: o.y, w: o.w, h: title }));

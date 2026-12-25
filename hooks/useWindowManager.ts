@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cardSpot } from "@/lib/os/freeSpot";
 import { NO_INSETS, type Insets } from "@/lib/os/safeArea";
 import { dismiss, notify, runAction } from "@/lib/os/notify";
 
@@ -23,6 +24,8 @@ export interface WindowState {
    * these get un-maximized again when the screen grows back.
    */
   forcedFullScreen?: boolean;
+  /** on a small screen it does not fill the screen but leaves the photo free, and is this high at most */
+  card?: number;
   /** geometry to restore when un-maximizing */
   restore?: { x: number; y: number; w: number; h: number };
   /**
@@ -70,12 +73,13 @@ export interface OpenOptions {
   /** one window per app unless the app opens documents */
   singleton?: boolean;
   /**
-   * Where to put it, instead of the next cascade slot. A window manager places
-   * a window it opened itself; the visitor is free to drag it anywhere after.
-   * Clamped to the desktop, and ignored on a phone, where every app is
-   * full-screen.
+   * Where to put it and how large, instead of the next cascade slot
+   * (lib/os/freeSpot.ts). The visitor is free to drag it anywhere after.
+   * Ignored on a phone, where every app is full-screen.
    */
-  at?: { x: number; y: number };
+  at?: Rect;
+  /** see WindowState */
+  card?: number;
 }
 
 /** only a starting guess; the desktop measures the real bar and passes it in */
@@ -105,7 +109,7 @@ const isSmallScreen = () => typeof window !== "undefined" && window.innerWidth <
  * again: the panel already grows down into it, and panelH is what it measured.
  * With no insets this is exactly the screen above the panel.
  */
-const desktopArea = (panelH: number, safe: Insets): Rect => {
+export const desktopArea = (panelH: number, safe: Insets): Rect => {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   return { x: safe.left, y: safe.top, w: vw - safe.left - safe.right, h: vh - panelH - safe.top };
@@ -122,6 +126,8 @@ export function useWindowManager(
   panelH: number = PANEL_H,
   onTransition?: (t: Transition) => void,
   safe: Insets = NO_INSETS,
+  /** a phone's card lies at the head of the photo, not at its foot */
+  cardOnTop = false,
 ) {
   const [windows, setWindows] = useState<WindowState[]>([]);
   // Held in a ref so a new callback identity never invalidates open/close
@@ -150,6 +156,11 @@ export function useWindowManager(
   useEffect(() => {
     safeRef.current = safe;
   }, [safe]);
+
+  const cardOnTopRef = useRef(cardOnTop);
+  useEffect(() => {
+    cardOnTopRef.current = cardOnTop;
+  }, [cardOnTop]);
 
   /** last geometry refit already applied, so a no-op resize stays a no-op */
   const fitRef = useRef<Rect | null>(null);
@@ -229,7 +240,7 @@ export function useWindowManager(
   }, []);
 
   const open = useCallback(
-    ({ appId, title, arg, w, h, singleton = true, at }: OpenOptions) => {
+    ({ appId, title, arg, w, h, singleton = true, at, card }: OpenOptions) => {
       const existing = singleton
         ? windowsRef.current.find((win) => win.appId === appId && win.arg === arg && !win.parked)
         : undefined;
@@ -269,8 +280,8 @@ export function useWindowManager(
       // On a phone every app is full-screen; floating chrome there is a toy
       const base = isSmallScreen()
         ? {
-            ...area,
-            maximized: true,
+            ...(card ? cardSpot(card, area, cardOnTopRef.current) : area),
+            maximized: !card,
             forcedFullScreen: true,
             restore: {
               x: area.x + 12,
@@ -279,45 +290,42 @@ export function useWindowManager(
               h: Math.min(h, area.h - 24),
             },
           }
-        : (() => {
-            const width = Math.min(w, area.w - 40);
-            const height = Math.min(h, area.h - 60);
-            // Cascade like a real WM instead of stacking everything at one point
-            const step = (cascadeRef.current % 6) * 26;
-            if (!at) cascadeRef.current += 1;
-            const left = area.x + 8;
-            const top = area.y + 8;
-            const right = Math.max(left, area.x + area.w - width - 8);
-            const bottom = Math.max(top, area.y + area.h - height - 8);
-            /*
-             * The cascade is clamped like an explicit spot. Stepping down 26px a
-             * window, a tall one on a short screen used to open with its bottom
-             * edge under the panel - the fifth 700px window on an 800px screen
-             * lost 29px of itself, status line and resize grip included.
-             */
-            const placed = at
-              ? {
-                  x: Math.min(Math.max(left, at.x), right),
-                  y: Math.min(Math.max(top, at.y), bottom),
-                }
-              : {
-                  x: Math.min(Math.max(left, area.x + Math.round((area.w - width) / 2) - 60 + step), right),
-                  y: Math.min(Math.max(top, area.y + Math.round((area.h - height) / 2) - 40 + step), bottom),
-                };
-            return {
-              x: placed.x,
-              y: placed.y,
-              w: width,
-              h: height,
-              maximized: false,
-              forcedFullScreen: false,
-              restore: undefined,
-            };
-          })();
+        : at
+          ? { ...at, maximized: false, forcedFullScreen: false, restore: undefined }
+          : (() => {
+              const width = Math.min(w, area.w - 40);
+              const height = Math.min(h, area.h - 60);
+              // Cascade like a real WM instead of stacking everything at one point
+              const step = (cascadeRef.current % 6) * 26;
+              cascadeRef.current += 1;
+              const left = area.x + 8;
+              const top = area.y + 8;
+              const right = Math.max(left, area.x + area.w - width - 8);
+              const bottom = Math.max(top, area.y + area.h - height - 8);
+              /*
+               * The cascade is clamped. Stepping down 26px a
+               * window, a tall one on a short screen used to open with its bottom
+               * edge under the panel - the fifth 700px window on an 800px screen
+               * lost 29px of itself, status line and resize grip included.
+               */
+              const placed = {
+                x: Math.min(Math.max(left, area.x + Math.round((area.w - width) / 2) - 60 + step), right),
+                y: Math.min(Math.max(top, area.y + Math.round((area.h - height) / 2) - 40 + step), bottom),
+              };
+              return {
+                x: placed.x,
+                y: placed.y,
+                w: width,
+                h: height,
+                maximized: false,
+                forcedFullScreen: false,
+                restore: undefined,
+              };
+            })();
 
       setWindows((ws) => [
         ...(rank ? ws.map((win) => ({ ...win, z: rank.get(win.id) ?? win.z })) : ws),
-        { id, appId, title, arg, z, minimized: false, ...base },
+        { id, appId, title, arg, card, z, minimized: false, ...base },
       ]);
       setFocusedId(id);
       emit({ type: "open", id, appId, to: rectOf(base) });
@@ -351,7 +359,7 @@ export function useWindowManager(
   /*
    * Parks windows and offers them back. Closing several at once (Spotlight's
    * "Close all windows") is one offer for all of them, not one per window: the
-   * tray holds four notices, so the fifth window's offer pushed the first
+   * queue holds four notices, so the fifth window's offer pushed the first
    * one's out, and that window was thrown away before anyone could take it
    * back. Undo hands them back bottom of the stack first, so they come back
    * stacked the way they were.
@@ -517,6 +525,9 @@ export function useWindowManager(
 
       setWindows((ws) =>
         ws.map((win) => {
+          if (small && win.card && !win.maximized) {
+            return { ...win, forcedFullScreen: true, ...cardSpot(win.card, area, cardOnTopRef.current) };
+          }
           if (small) {
             return {
               ...win,
@@ -572,7 +583,7 @@ export function useWindowManager(
     fitRef.current = null;
     refit();
     // The four numbers rather than the object, so a caller passing a fresh one each render costs nothing
-  }, [panelH, safe.top, safe.right, safe.bottom, safe.left, refit]);
+  }, [panelH, safe.top, safe.right, safe.bottom, safe.left, cardOnTop, refit]);
 
   /**
    * Alt+Tab: raise the window furthest down the stack.

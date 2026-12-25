@@ -82,7 +82,7 @@ export const DownloadButton = forwardRef<HTMLButtonElement, DownloadButtonProps>
         aria-busy={phase === "saving" || undefined}
         onClick={handleClick}
         className={cn(
-          "inline-flex items-center gap-1.5 bg-secondary px-2 py-[2px] font-[family-name:var(--font-ui)] text-[11px] leading-none text-secondary-foreground",
+          "inline-flex items-center h-[30px] gap-1.5 bg-secondary px-2.5 text-ui text-secondary-foreground",
           phase === "idle" ? "bevel-out active:bevel-in" : "bevel-in",
           phase === "done" && "text-accent-ink",
           className,
@@ -90,7 +90,7 @@ export const DownloadButton = forwardRef<HTMLButtonElement, DownloadButtonProps>
         {...props}
       >
         <span className={cn(phase === "saving" && "animate-pulse motion-reduce:animate-none")}>
-          <PixelIcon name={phase === "done" ? "check" : "download"} size={12} />
+          <PixelIcon name={phase === "done" ? "check" : "save"} size={16} />
         </span>
         {phase === "idle" ? label : phase === "saving" ? savingLabel : doneLabel}
         <span className="sr-only" aria-live="polite">

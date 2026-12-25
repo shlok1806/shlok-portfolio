@@ -17,6 +17,22 @@ const config: Config = {
     "./lib/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
+    /*
+     * The type scale of the whole site. It replaces Tailwind's own, so a size
+     * that is not a step here cannot be written: text-xs and text-sm make no
+     * CSS. The names and what each is for are in docs/design.md; a new one goes
+     * into lib/utils.ts too. The smallest is 15px.
+     */
+    fontSize: {
+      note: ["0.9375rem", "1.375rem"],
+      ui: ["1rem", "1.375rem"],
+      read: ["1.0625rem", "1.6875rem"],
+      page: ["1.125rem", "1.8125rem"],
+      lead: ["1.25rem", "1.875rem"],
+      head: ["1.5rem", "1.875rem"],
+      title: ["2rem", "2.3125rem"],
+      name: ["clamp(2rem, 10vw, 4rem)", "1.05"],
+    },
     extend: {
       screens: {
         /*
@@ -34,10 +50,8 @@ const config: Config = {
         coarse: { raw: "(pointer: coarse)" },
       },
       fontFamily: {
-        // Swapped wholesale by the active remix preset
-        display: ["var(--font-display)", "system-ui", "sans-serif"],
-        sans: ["var(--font-body)", "system-ui", "sans-serif"],
-        mono: ["var(--font-code)", "monospace"],
+        sans: ["var(--font-ui)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono-src)", "monospace"],
       },
       colors: {
         background: "hsl(var(--background) / <alpha-value>)",
@@ -82,11 +96,6 @@ const config: Config = {
       transitionTimingFunction: {
         // The ease every component adapted from opensourceui.in was tuned on
         smooth: "cubic-bezier(0.22, 1, 0.36, 1)",
-      },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
       },
     },
   },

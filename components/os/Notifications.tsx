@@ -13,7 +13,7 @@ import { playSfx } from "@/lib/sfx";
 const ICON: Record<Notice["kind"], IconName> = {
   info: "bell",
   ok: "check",
-  warn: "question",
+  warn: "warn",
 };
 
 interface Drag {
@@ -135,16 +135,16 @@ function NoticeCard({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onRelease();
       }}
       style={{ touchAction: "none" }}
-      className="notice-in bevel-out flex items-start gap-2 bg-secondary px-2 py-1.5 font-[family-name:var(--font-ui)] text-secondary-foreground"
+      className="notice-in bevel-out sheet flex items-start gap-2 bg-secondary p-2.5 text-secondary-foreground"
     >
-      <span aria-hidden className="mt-[1px] shrink-0 text-accent-ink">
+      <span aria-hidden className="grid h-7 w-6 shrink-0 place-items-center text-accent-ink">
         <PixelIcon name={ICON[notice.kind]} size={16} />
       </span>
-      <div className="min-w-0 flex-1">
-        <p data-slot="notice-title" className="text-[13px] font-bold leading-tight">
+      <div className="min-w-0 flex-1 py-[3px]">
+        <p data-slot="notice-title" className="break-words text-ui font-bold">
           {notice.title}
         </p>
-        {notice.text && <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{notice.text}</p>}
+        {notice.text && <p className="break-words text-ui text-muted-foreground">{notice.text}</p>}
       </div>
       {notice.action && (
         <button
@@ -163,7 +163,7 @@ function NoticeCard({
            * would meet the close box's, and a tap on the edge of Undo that
            * dismissed instead would throw the window away.
            */
-          className="hit-slop-y bevel-out grid h-5 shrink-0 place-items-center bg-secondary px-2 text-[12px] font-bold leading-none text-accent-ink active:bevel-in"
+          className="hit-slop-y bevel-thin grid h-7 shrink-0 place-items-center bg-secondary px-3 text-ui font-bold active:bevel-in"
         >
           {notice.action.label}
         </button>
@@ -175,38 +175,33 @@ function NoticeCard({
           onDismiss();
         }}
         aria-label={`Dismiss: ${notice.title}`}
-        /*
-         * 20px drawn, slopped to the full target. Under a finger that slop
-         * reaches 12px to the left, so the box stands 16px clear of an Undo
-         * beside it rather than 8px, or the two targets would overlap.
-         */
-        className="hit-slop bevel-thin -mr-0.5 grid h-5 w-5 shrink-0 place-items-center bg-secondary active:bevel-in coarse:ml-2"
+        // Slopped to 44 under a finger, 8px each side, so it stands clear of an Undo beside it
+        className="hit-slop bevel-thin grid h-7 w-7 shrink-0 place-items-center bg-secondary active:bevel-in coarse:ml-1"
       >
-        <PixelIcon name="close" size={12} />
+        <PixelIcon name="close" size={16} />
       </button>
     </div>
   );
 }
 
 /**
- * Top right, above the windows and below the root menu. A notice is a small
- * bevelled card the way a Motif message box was, minus the OK button, since
- * it goes away on its own.
- *
- * It starts below the band a maximised window's title bar occupies (2px of
- * frame, 26px of bar, then the same 8px margin as the right edge). Closing
- * a window posts a notice, and at the top of the screen it landed on the
- * close box of the window behind, under the pointer that had just clicked
- * there: the next click hit the notice and closed nothing.
- *
- * On a phone every window is full-screen, so the top right corner is a
- * window's close button; there the stack sits above the panel instead. The
- * offset is the touch panel's height plus the home-indicator strip, the same
- * sum Panel.tsx pads itself with. Either way it keeps inside the safe area, so
- * an installed copy never slides a notice under the status bar or the notch.
+ * How far above the bar the title bar of the window in front has to end for a
+ * notice to lie there: a notice of three lines and the space round it.
  */
-export function NotificationTray({ touch = false }: { touch?: boolean }) {
-  const { notices, dismiss, runAction, hold, release } = useNotifications();
+export const NOTICE_REACH = 120;
+
+/**
+ * One notice at a time, at the lower right above the bar and below the root
+ * menu. A new one takes the place of the last. A notice is a small sheet made
+ * like the menus, with no OK button, since it goes away on its own.
+ *
+ * A window's keys are at its top right, so a notice lies at the foot of the
+ * screen: up there it landed under the pointer that had just closed a window.
+ * With `high` the window in front has its title bar at the foot, and the notice
+ * goes to the head of the screen. It keeps inside the safe area either way.
+ */
+export function NotificationTray({ touch = false, high = false }: { touch?: boolean; high?: boolean }) {
+  const { notice, dismiss, runAction, hold, release } = useNotifications();
 
   /*
    * Screen readers hear each new notice once, through one live region that
@@ -217,33 +212,32 @@ export function NotificationTray({ touch = false }: { touch?: boolean }) {
   const [said, setSaid] = useState("");
   const heard = useRef(0);
   useEffect(() => {
-    const newest = notices[notices.length - 1];
-    if (!newest || newest.id <= heard.current) return;
-    heard.current = newest.id;
-    setSaid(newest.text ? `${newest.title}. ${newest.text}` : newest.title);
-  }, [notices]);
+    if (!notice || notice.id <= heard.current) return;
+    heard.current = notice.id;
+    setSaid(notice.text ? `${notice.title}. ${notice.text}` : notice.title);
+  }, [notice]);
 
   return (
     <>
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
-      {notices.length > 0 && (
+      {notice && (
         <div
           data-slot="notification-tray"
-          className="pointer-events-none absolute right-[calc(var(--safe-right)+8px)] top-[calc(var(--safe-top)+36px)] z-[84] flex w-[min(320px,calc(100vw-16px-var(--safe-left)-var(--safe-right)))] flex-col gap-1.5 coarse:top-auto coarse:bottom-[calc(52px+var(--safe-bottom)+8px)] [&>*]:pointer-events-auto"
+          className={`absolute right-[calc(var(--safe-right)+8px)] z-[84] w-[min(380px,calc(100vw-16px-var(--safe-left)-var(--safe-right)))] ${
+            high ? "top-[calc(var(--safe-top)+12px)]" : "bottom-[calc(var(--bar-h)+var(--safe-bottom)+12px)]"
+          }`}
         >
-          {notices.map((n) => (
-            <NoticeCard
-              key={n.id}
-              notice={n}
-              onDismiss={() => dismiss(n.id)}
-              onAction={() => runAction(n.id)}
-              onHold={() => hold(n.id)}
-              onRelease={() => release(n.id)}
-              touch={touch}
-            />
-          ))}
+          <NoticeCard
+            key={notice.id}
+            notice={notice}
+            onDismiss={() => dismiss(notice.id)}
+            onAction={() => runAction(notice.id)}
+            onHold={() => hold(notice.id)}
+            onRelease={() => release(notice.id)}
+            touch={touch}
+          />
         </div>
       )}
     </>

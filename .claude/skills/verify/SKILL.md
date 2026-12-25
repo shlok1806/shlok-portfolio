@@ -59,17 +59,17 @@ All in `localStorage`; set it, then `location.reload()`:
 
 | key | effect |
 |---|---|
-| `theme` + `remix-chosen` | pins a tube; without `remix-chosen` the preset **rotates every visit** |
-| `os-wallpaper` | `nyc`, `stipple`, `horizon`, `contour`, `stars`, `plasma`; unset = the tube's own default |
+| `theme` + `remix-chosen` | pins a tube (`photo`, `tango`, `twm`); a `theme` without `remix-chosen` is **dropped**, and every visit gets the default look |
+| `os-wallpaper` | `street` (Shlok's photos, the default), `stipple`, `horizon`, `contour`, `stars`, `plasma`; unset = the tube's own default |
 | `os-icons` | saved icon positions, JSON `{id:{x,y}}` |
 
-`remix-chosen` matters: forget it and the theme changes under you between reloads
-and your before/after comparison is meaningless.
+`remix-chosen` matters: forget it and the reload drops your theme and shows the
+default look, light or dark by the system's setting.
 
 ## Flows worth driving
 
-- **All four tubes** (Motif / CDE / Console / twm) — every token repaints; a change
-  that reads fine on Motif can vanish on Console.
+- **All three tubes** (the default look, Console and twm) — every token repaints; a change
+  that reads fine on the default look can vanish on Console.
 - **Photo vs generated wallpaper** — desktop icon labels take a different treatment
   over a photograph (a plate) than over a generated backdrop (theme colours).
 - **Touch layout** — `emulate --viewport "390x844x3,mobile,touch"`. `useCoarsePointer`

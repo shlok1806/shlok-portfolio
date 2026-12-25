@@ -204,8 +204,8 @@ export const FLAPPY: GameDef = {
   controls: "Space, Up, or click to flap",
   w: W,
   h: H,
-  winW: 400,
-  winH: 566,
+  winW: 440,
+  winH: 600,
   pad: "tap",
   create: () => new FlappyGame(),
 };

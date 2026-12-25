@@ -23,6 +23,11 @@ could not derive from reading the code: rules, boundaries, ownership decisions.
 
 Anything adapted from opensourceui.in follows `docs/adr/0001-vendor-opensourceui-through-the-token-layer.md`.
 
+## Design
+
+`docs/design.md` is the look of the whole site: type steps, colors, windows, icons and
+what never to do. Read it before changing anything a visitor sees.
+
 ## Analytics
 
 Every interaction event goes through `event()` in `lib/analytics.ts`; nothing calls
@@ -38,7 +43,7 @@ A prerender runs every script and shares localStorage with the page still open, 
 anything that records a visit or writes storage at load waits until the page is
 shown. `event()` already holds events, `<VisitAnalytics />` mounts Vercel's script
 late, and an inline script checks `document.prerendering` itself (see
-`RotatePresetScript`). Never prerender `/`: the desktop boots, arms audio and opens a
+`ChosenThemeScript`). Never prerender `/`: the desktop boots, arms audio and opens a
 shell the moment it runs, so `/resume` only prefetches it.
 
 Chrome refuses to prerender while any DevTools client is attached, even a bare

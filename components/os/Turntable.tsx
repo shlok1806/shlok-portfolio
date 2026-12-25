@@ -5,8 +5,6 @@ interface Props {
   playing: boolean;
   /** the tonearm; off for the thumbnail in the panel, where it would be mush */
   arm?: boolean;
-  /** printed on the label, if there is room for it */
-  label?: string;
   className?: string;
 }
 
@@ -48,7 +46,7 @@ const GROOVES = [35.5, 32, 28.5, 25, 21.5, 18];
  * triangle as a play indicator: lifted needle, no sound, legible instantly and
  * from across the room.
  */
-export function Turntable({ size, playing, arm = true, label, className }: Props) {
+export function Turntable({ size, playing, arm = true, className }: Props) {
   return (
     <span
       className={className}
@@ -102,19 +100,6 @@ export function Turntable({ size, playing, arm = true, label, className }: Props
             strokeOpacity="0.35"
             strokeWidth="0.8"
           />
-          {label && (
-            <text
-              x="50"
-              y="45.5"
-              textAnchor="middle"
-              fill="hsl(var(--primary-foreground))"
-              fontSize="6"
-              fontFamily="var(--font-ui)"
-              opacity="0.85"
-            >
-              {label}
-            </text>
-          )}
           {/* Spindle hole, punched through to the window behind */}
           <circle cx="50" cy="50" r="2.2" fill="hsl(var(--muted))" />
         </g>

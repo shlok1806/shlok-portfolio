@@ -3,42 +3,77 @@
 @tailwind utilities;
 
 /*
- * Four real UNIX desktops rather than four tints of one colour. What makes
- * these read as Linux is the split between chrome and content: a grey beveled
- * frame around a white document, with the desktop itself a dark stipple behind.
+ * Sunset and Night, the look every visitor gets, and the real UNIX desktops
+ * they can choose. What it is made of is in docs/design.md.
+ *
+ * Its colors come from the two photos behind it. It takes the visitor's own
+ * light or dark, in CSS alone, so the first paint is already the right one. The
+ * themes below it come later in the file and set their tokens again, so of the
+ * night only the colors of the drawn things reach them.
  *
  * Deliberately NOT inside @layer - Tailwind only keeps custom classes declared
  * in a layer when it finds the class name in a scanned file, and these names
  * live in lib/theme/presets.ts as data.
  */
-:root,
-.motif {
-  --desktop: 210 23% 37.6%;
-  --background: 210 23% 37.6%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 10.2%;
-  --popover: 37 9% 82.4%;
-  --popover-foreground: 0 0% 10.2%;
-  --foreground: 0 0% 10.2%;
-  --primary: 240 100% 25.1%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 37 9% 82.4%;
-  --secondary-foreground: 0 0% 10.2%;
-  --muted: 37 9% 82.4%;
-  --muted-foreground: 0 0% 29%;
-  --accent: 240 100% 25.1%;
-  --accent-foreground: 0 0% 100%;
-  --accent-ink: 240 100% 25.1%;
-  --destructive: 0 65% 42%;
-  --destructive-foreground: 0 0% 100%;
-  --faint: 38 3% 32.9%;
-  --border: 37 3% 44.5%;
-  --input: 37 3% 44.5%;
-  --ring: 240 100% 25.1%;
-  --bevel-light: 0 0% 100%;
-  --bevel-dark: 37 4% 41.6%;
+:root {
+  color-scheme: light dark;
+  --wall-light: url("/desktop/street-640.webp");
+  --wall-dark: url("/desktop/dome-640.webp");
+  --wall: var(--wall-light);
+  /* the sun, a third of the way across the picture, stays in sight between the icons and the first window */
+  --wall-to: clamp(100vw - var(--wall-w), 38vw - 0.32 * var(--wall-w), 0px);
+  --desktop: 18.7 77.4% 12.2%;
+  --background: 18.7 77.4% 12.2%;
+  --card: 43.8 86.7% 94.1%;
+  --card-foreground: 17.6 68.0% 9.8%;
+  --popover: 33.8 60.8% 72.0%;
+  --popover-foreground: 17.6 68.0% 9.8%;
+  --foreground: 17.6 68.0% 9.8%;
+  --title: 42 97% 56%;
+  --title-line: var(--ink);
+  --edge: var(--ink);
+  --title-foreground: 17.6 68.0% 9.8%;
+  --primary: 18.0 67.9% 31.8%;
+  --primary-foreground: 55.0 85.7% 94.5%;
+  --secondary: 33.8 60.8% 72.0%;
+  --secondary-foreground: 17.6 68.0% 9.8%;
+  --muted: 32.0 51.8% 61.0%;
+  --muted-foreground: 18.4 72.1% 16.9%;
+  --accent: 18.0 67.9% 31.8%;
+  --accent-foreground: 55.0 85.7% 94.5%;
+  --accent-ink: 17.1 85.1% 31.6%;
+  --destructive: 3.2 83.1% 34.9%;
+  --destructive-foreground: 0.0 0.0% 100.0%;
+  --faint: 20.5 67.9% 22.0%;
+  --border: 28.8 42.6% 52.2%;
+  --input: 26.4 48.1% 40.8%;
+  --ring: 18.0 67.9% 31.8%;
+  --plate: 18 74% 8%;
+  /* the drawn things: icons, duck, cat and pointer. --icon-edge is the light line around them */
+  --icon-edge: #fdf3dc;
+  --icon-ink: #240e05;
+  --icon-deep: #571d06;
+  --icon-mid: #95330c;
+  --icon-sky: #e0a565;
+  --icon-steel: #a06a3c;
+  --icon-chrome: #e3bd8c;
+  --icon-shine: #fdf0d2;
+  --icon-paper: #fffaee;
+  --icon-shade: #ecd3ac;
+  --icon-sun: #fee27a;
+  --icon-amber: #fbb00f;
+  --icon-orange: #f05c08;
+  --icon-ember: #95330c;
+  --icon-red: #d4221c;
+  --icon-leaf: #7f8a34;
+  --pointer: var(--icon-deep);
+  --pointer-edge: var(--icon-edge);
+  --sun: 45.6 97.8% 64.1%;
+  --ink: 17.4 75.6% 8.0%;
+  --bevel-light: 41.9 91.5% 90.8%;
+  --bevel-dark: 26.4 48.1% 40.8%;
   --stipple-ink: 0 0% 0%;
-  --stipple-alpha: 0.16;
+  --stipple-alpha: 0;
   --on-desktop: 0 0% 100%;
   --on-desktop-shadow: 0 0% 0%;
   --glow-strength: 0;
@@ -47,39 +82,100 @@
   --vignette-strength: 0;
 }
 
-.cde {
-  --desktop: 216 30% 26.3%;
-  --background: 216 30% 26.3%;
-  --card: 233 15% 88%;
-  --card-foreground: 225 17% 9.4%;
-  --popover: 229 15% 72.4%;
-  --popover-foreground: 225 17% 9.4%;
-  --foreground: 225 17% 9.4%;
-  --primary: 210 33% 41.2%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 229 15% 72.4%;
-  --secondary-foreground: 225 17% 9.4%;
-  --muted: 229 15% 72.4%;
-  --muted-foreground: 227 13% 27.6%;
-  --accent: 210 33% 41.2%;
-  --accent-foreground: 0 0% 100%;
-  --accent-ink: 210 33% 28%;
-  --destructive: 0 60% 32.2%;
-  --destructive-foreground: 0 0% 100%;
-  --faint: 227 8% 25.7%;
-  --border: 227 8% 37.4%;
-  --input: 227 8% 37.4%;
-  --ring: 210 33% 41.2%;
-  --bevel-light: 233 15% 88%;
-  --bevel-dark: 228 10% 41.2%;
-  --stipple-ink: 0 0% 0%;
-  --stipple-alpha: 0.18;
-  --on-desktop: 0 0% 100%;
-  --on-desktop-shadow: 0 0% 0%;
-  --glow-strength: 0;
-  --scanline-opacity: 0;
-  --roll-opacity: 0;
-  --vignette-strength: 0;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wall: var(--wall-dark);
+    /* the dome in the middle of a phone, and all of it beside the first window on a desk */
+    --wall-to: min(0px, 50vw - 0.264 * var(--wall-w));
+    --desktop: 240.0 14.3% 1.4%;
+    --background: 240.0 14.3% 1.4%;
+    --card: 214.3 18.9% 7.3%;
+    --card-foreground: 202.5 17.4% 91.0%;
+    --popover: 208.7 16.5% 27.3%;
+    --popover-foreground: 200.0 21.4% 94.5%;
+    --foreground: 202.5 17.4% 91.0%;
+    --title: 215.1 29.6% 35.1%;
+    --title-line: var(--sun);
+    --edge: 208 40% 96%;
+    --title-foreground: 0.0 0.0% 100.0%;
+    --primary: 212.6 56.6% 72.0%;
+    --primary-foreground: 215.0 37.5% 6.3%;
+    --secondary: 208.7 16.5% 27.3%;
+    --secondary-foreground: 200.0 21.4% 94.5%;
+    --muted: 216.0 17.2% 17.1%;
+    --muted-foreground: 204.0 14.3% 79.4%;
+    --accent: 212.6 56.6% 72.0%;
+    --accent-foreground: 215.0 37.5% 6.3%;
+    --accent-ink: 212.7 69.9% 77.8%;
+    --destructive: 8.2 100.0% 77.1%;
+    --destructive-foreground: 215.0 37.5% 6.3%;
+    --faint: 204.7 11.7% 71.6%;
+    --border: 209.1 16.1% 42.5%;
+    --input: 209.1 14.2% 48.4%;
+    --ring: 212.6 56.6% 72.0%;
+    --plate: 215 25% 9%;
+    --icon-edge: #a9bac9;
+    --icon-ink: #05070a;
+    --icon-deep: #1d2a3d;
+    --icon-mid: #3f5574;
+    --icon-sky: #8fb4e0;
+    --icon-steel: #7d8b96;
+    --icon-chrome: #b9c4cc;
+    --icon-shine: #eef2f4;
+    --icon-paper: #f4f6f7;
+    --icon-shade: #c3ccd2;
+    --icon-sun: #ffe07a;
+    --icon-amber: #fbb94a;
+    --icon-orange: #d98a34;
+    --icon-ember: #5b6d7e;
+    --icon-red: #d4051b;
+    --icon-leaf: #5f8a63;
+    --sun: 37.6 95.7% 63.7%;
+    --ink: 240.0 33.3% 0.6%;
+    --bevel-light: 208.9 13.4% 66.5%;
+    --bevel-dark: 212.3 19.4% 13.1%;
+  }
+}
+
+/*
+ * The wallpaper is only ever shown at a whole multiple of its own size, so each
+ * of its pixels is the same square. --wall-w is the smallest multiple that fills
+ * the desktop, which is the screen without its bar. There are two cuts, 640 and
+ * 720 wide, and each screen gets the one that has to be cropped least. The foot
+ * of the picture stands on the bar.
+ */
+:root {
+  --wall-n: 640px;
+  --desk-h: calc(100dvh - var(--bar-h) - var(--safe-bottom));
+  --wall-w: max(100vw, 1.6 * var(--desk-h));
+  --wall-at: var(--wall-to);
+  --wall-y: calc(var(--desk-h) - 0.625 * var(--wall-w));
+}
+@supports (width: round(up, 1px, 1px)) {
+  :root {
+    --wall-w: round(up, max(100vw, 1.6 * var(--desk-h)), var(--wall-n));
+    --wall-at: round(var(--wall-to), 1px);
+  }
+  /* A phone's first screen: the middle of the sun, or of the dome at night, in the middle of what the card leaves free */
+  [data-card] {
+    --free: calc(var(--desk-h) - var(--card-h) - 8px);
+    --wall-at: round(50vw - 0.318 * var(--wall-w), 1px);
+    --wall-y: round(var(--free) / 2 - 0.208 * var(--wall-w), 1px);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-card] {
+      --wall-at: round(50vw - 0.264 * var(--wall-w), 1px);
+      --wall-y: round(var(--desk-h) - var(--free) / 2 - 0.492 * var(--wall-w), 1px);
+    }
+  }
+}
+@media (max-width: 1440px) and (max-height: 900px) and (min-width: 1281px),
+  (max-width: 1440px) and (max-height: 900px) and (min-height: 801px) and (min-width: 720px) {
+  :root {
+    --wall-n: 720px;
+    --wall-light: url("/desktop/street-720.webp");
+    --wall-dark: url("/desktop/dome-720.webp");
+  }
 }
 
 /* Tango: the palette most Linux terminals actually shipped */
@@ -154,16 +250,53 @@
   --vignette-strength: 0;
 }
 
-:root, .motif, .cde, .tango, .twm {
-  --radius: 0px;
-  --font-display: var(--font-ui);
-  --font-body: var(--font-ui);
-  --font-code: var(--font-mono-src);
-  --display-weight: 700;
-  --display-tracking: 0;
-  --display-case: none;
-  --display-leading: 1.1;
-  --section-gap: 2rem;
+/*
+ * The sizes the frame is built from. One set for every theme, so a window is
+ * where the visitor left it when they choose another, and a finger gets its 44
+ * pixels in all of them.
+ *
+ * Every edge is 2 px and every shadow is hard: an offset, never a blur. --rim is
+ * the dark outline round each key, as round the icons. --edge is the line round a
+ * window: dark in front of the sunset, light in front of the night.
+ */
+:root {
+  /* between the frame's edge and what the window shows */
+  --well: 3px;
+  --title-h: 36px;
+  --bar-h: 52px;
+  --thin: 2px;
+  --rim: 0 0 0 1px hsl(var(--ink));
+  --raised: var(--rim), inset -2px -2px 0 hsl(var(--muted));
+  --lift: 0 0 0 2px hsl(var(--edge)), 5px 5px 0 2px hsl(var(--ink) / 0.35);
+  --lift-front: 0 0 0 2px hsl(var(--edge)), 9px 9px 0 2px hsl(var(--ink) / 0.45);
+  --lift-held: 0 0 0 2px hsl(var(--edge)), 17px 17px 0 2px hsl(var(--ink) / 0.35);
+}
+@media (pointer: coarse) {
+  :root {
+    --title-h: 48px;
+    --bar-h: 60px;
+  }
+}
+
+/* The older ones have no outline, a thinner key and their own shadow */
+.tango, .twm {
+  color-scheme: light;
+  --title: var(--primary);
+  --title-foreground: var(--primary-foreground);
+  --title-line: var(--primary);
+  --sun: var(--primary);
+  --pointer: hsl(var(--title));
+  --pointer-edge: hsl(var(--title-foreground));
+  --ink: 0 0% 0%;
+  --thin: 1px;
+  --rim: 0 0 0 0 transparent;
+  --raised: var(--rim);
+  --lift: 1px 1px 0 hsl(0 0% 0% / 0.25);
+  --lift-front: 3px 3px 0 hsl(0 0% 0% / 0.4), 0 0 0 1px hsl(var(--bevel-dark));
+  --lift-held: var(--lift-front);
+}
+.tango {
+  color-scheme: dark;
 }
 
 /*
@@ -219,7 +352,7 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-    font-family: var(--font-body), system-ui, sans-serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     /* Swapping tubes should feel like a hardware switch, not a CSS fade */
     transition: background-color 180ms steps(3), color 180ms steps(3);
   }
@@ -230,7 +363,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
@@ -246,7 +379,7 @@
    * on. All of it at zero specificity, so a utility on the element still wins.
    *
    * Where the column a character lands in is the layout - the shell's output,
-   * top's table, an ASCII rule, anything preformatted - reflowing a line
+   * an ASCII rule, anything preformatted - reflowing a line
    * breaks the alignment, so pre and .verbatim take a whole subtree back out.
    * Equal specificity throughout, so the order below is the precedence: a
    * title that is a <p> is still a title.
@@ -265,29 +398,121 @@
 
 @layer components {
   /*
-   * The 3D bevel is the single most recognisable thing about Motif and every
-   * toolkit that copied it: light on the top-left, dark on the bottom-right,
+   * The 3D bevel is the single most recognisable thing about an old UNIX
+   * toolkit: light on the top-left, dark on the bottom-right,
    * inverted when a control is pressed or a field is inset.
    */
-  .bevel-out {
-    border-style: solid;
-    border-width: 2px;
+  .bevel-out,
+  .bevel-thin {
+    border: 2px solid;
     border-color: hsl(var(--bevel-light)) hsl(var(--bevel-dark)) hsl(var(--bevel-dark))
       hsl(var(--bevel-light));
+    box-shadow: var(--raised);
+  }
+  .bevel-thin {
+    border-width: var(--thin);
   }
 
   .bevel-in {
-    border-style: solid;
-    border-width: 2px;
+    border: 2px solid;
     border-color: hsl(var(--bevel-dark)) hsl(var(--bevel-light)) hsl(var(--bevel-light))
       hsl(var(--bevel-dark));
+    box-shadow: var(--rim);
   }
 
-  .bevel-thin {
-    border-style: solid;
-    border-width: 1px;
+  /* What is laid over the desktop: a menu, the search box, a notice */
+  .sheet {
+    box-shadow: var(--lift-front);
+  }
+
+  /* The strip the bar's keys are set in, and the one height of all of them */
+  .bar {
+    border-top: 2px solid hsl(var(--bevel-light));
+    box-shadow: 0 -2px 0 hsl(var(--ink));
+  }
+  .bar-key {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+  }
+  @media (pointer: coarse) {
+    .bar-key {
+      height: 48px;
+    }
+  }
+
+  /*
+   * A window. Its shadow says how high it lies: another window is in front, it
+   * is in front, or it is being carried.
+   */
+  .window {
+    border: 2px solid;
     border-color: hsl(var(--bevel-light)) hsl(var(--bevel-dark)) hsl(var(--bevel-dark))
       hsl(var(--bevel-light));
+    background-color: hsl(var(--secondary));
+    box-shadow: var(--lift);
+  }
+  .window[data-front] {
+    box-shadow: var(--lift-front);
+  }
+  .window[data-held] {
+    box-shadow: var(--lift-held);
+  }
+  .window[data-full] {
+    box-shadow: none;
+  }
+  .window-well {
+    margin: 3px var(--well) var(--well);
+    box-shadow: none;
+  }
+  .window[data-full] .window-well {
+    margin: 0;
+  }
+
+  /* The title bar: gold or steel with studs in front, the color of the frame and bare behind */
+  .titlebar-active,
+  .titlebar-idle {
+    height: var(--title-h);
+    border-bottom: 2px solid;
+  }
+  .titlebar-active {
+    border-color: hsl(var(--title-line));
+    background: hsl(var(--title));
+    color: hsl(var(--title-foreground));
+  }
+  .titlebar-idle {
+    border-color: hsl(var(--bevel-dark));
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+  }
+  /* Rows of studs between the title and the keys: here is where to hold it */
+  .studs {
+    height: 14px;
+    background:
+      conic-gradient(at 2px 2px, transparent 75%, hsl(0 0% 100% / 0.38) 0) 0 0 / 6px 6px,
+      conic-gradient(at 2px 2px, transparent 75%, hsl(var(--ink) / 0.5) 0) 2px 2px / 6px 6px;
+  }
+
+  .titlebar-idle .studs {
+    background: none;
+  }
+
+  /* Three ridges to hold the corner by. They light up while they are held. */
+  .grip {
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    height: 18px;
+    background: conic-gradient(at 2px 2px, transparent 75%, hsl(var(--ink)) 0) 0 0 / 4px 4px, hsl(var(--secondary));
+    clip-path: polygon(
+      100% 0, 100% 100%, 0 100%, 0 calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 6px), 8px calc(100% - 6px),
+      8px calc(100% - 10px), 12px calc(100% - 10px), 12px calc(100% - 14px), 16px calc(100% - 14px), 16px 0
+    );
+  }
+  .window[data-held="size"] .grip {
+    background-color: hsl(var(--sun));
   }
 
   /* An X11 root window was a two-tone 50% dither, never a flat fill */
@@ -357,30 +582,66 @@
     text-shadow: 0 0 calc(6px * var(--glow-strength, 0)) hsl(var(--primary) / 0.5);
   }
 
-  .type-label {
-    font-family: var(--font-code), monospace;
-    font-size: 0.6875rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+  /* Covers the line that a page's lower edge cuts (hooks/useWholeLines.ts) */
+  .cut-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: var(--cut-w, 0px);
+    height: var(--cut-h, 0px);
+    pointer-events: none;
+    background: hsl(var(--card));
   }
 
-  .measure { max-width: 74ch; }
+  /* Long text stops at a line the eye finds its way back from, under 75 letters */
+  .measure { max-width: 34em; }
 
-  /* An X11 title bar was solid when focused and washed out when not */
-  .titlebar-active {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
+  /* The terminal is a dark screen by day and by night */
+  html:not(.tango, .twm) .screen {
+    --card: 17.5 75.0% 6.3%;
+    --foreground: 37.7 81.4% 91.6%;
+    --muted-foreground: 33.4 54.7% 74.9%;
+    --faint: 31.1 45.4% 64.1%;
+    --accent-ink: 36.8 100.0% 62.5%;
+    --primary: 35.9 100.0% 59.0%;
+    --primary-foreground: 17.4 75.6% 8.0%;
+    --secondary: 18.4 72.1% 16.9%;
+    --secondary-foreground: 37.7 81.4% 91.6%;
+    --muted: 18.7 77.4% 12.2%;
+    --destructive: 8.2 100.0% 77.1%;
+    --border: 23.7 59.5% 30.0%;
+    --ring: 35.9 100.0% 59.0%;
+    --bevel-light: 25.8 48.0% 43.7%;
+    --bevel-dark: 17.4 75.6% 8.0%;
+    color-scheme: dark;
+    color: hsl(var(--foreground));
   }
-
-  .titlebar-idle {
-    background: hsl(var(--secondary));
-    color: hsl(var(--muted-foreground));
+  @media (prefers-color-scheme: dark) {
+    html:not(.tango, .twm) .screen {
+      --card: 216.0 26.3% 3.7%;
+      --foreground: 202.5 17.4% 91.0%;
+      --muted-foreground: 205.3 15.7% 76.3%;
+      --faint: 205.7 12.9% 68.0%;
+      --accent-ink: 212.7 69.9% 77.8%;
+      --primary: 36.5 100.0% 64.5%;
+      --primary-foreground: 215.0 37.5% 6.3%;
+      --secondary: 208.7 16.5% 27.3%;
+      --secondary-foreground: 200.0 21.4% 94.5%;
+      --muted: 216.0 17.2% 17.1%;
+      --destructive: 8.2 100.0% 77.1%;
+      --border: 209.1 16.1% 42.5%;
+      --ring: 212.6 56.6% 72.0%;
+      --bevel-light: 209.1 16.1% 42.5%;
+      --bevel-dark: 240.0 33.3% 0.6%;
+      color-scheme: dark;
+      color: hsl(var(--foreground));
+    }
   }
 
   /*
    * A press target bigger than the control draws: 24px under a mouse, the
-   * WCAG 2.2 minimum, and 44px under a finger. The bevel stays the size Motif
-   * proportions want; an invisible ::after around it takes the press, and a
+   * WCAG 2.2 minimum, and 44px under a finger. The bevel stays the size it is
+   * drawn; an invisible ::after around it takes the press, and a
    * press on a pseudo-element lands on its element.
    *
    * The slop is centred and only ever grows a box, so a control already big
@@ -456,12 +717,12 @@
    */
   .resize-corner {
     --hit: 24px;
-    /* left/top are measured inside the window's 2px bevel; the corner is outside it */
+    /* left/top are measured inside the window's border; the corner is outside it */
     --offset: calc(var(--hit) / -2 - 2px);
     --frame: 7px;
     /* how much frame the close button leaves to its right and above it */
-    --close-x: 3px;
-    --close-y: 3px;
+    --close-x: 5px;
+    --close-y: 5px;
     --near: 0%;
     --far: 100%;
     position: absolute;
@@ -528,10 +789,36 @@
   }
 }
 
+/* A slider is a groove and a square key, as everything else */
+input[type="range"] {
+  appearance: none;
+  height: 24px;
+  background: linear-gradient(hsl(var(--bevel-dark)) 50%, hsl(var(--bevel-light)) 0) center / 100% 4px no-repeat;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 20px;
+  border: 2px solid;
+  border-color: hsl(var(--bevel-light)) hsl(var(--bevel-dark)) hsl(var(--bevel-dark)) hsl(var(--bevel-light));
+  background: hsl(var(--secondary));
+  box-shadow: var(--rim);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 12px;
+  height: 20px;
+  border: 2px solid;
+  border-radius: 0;
+  border-color: hsl(var(--bevel-light)) hsl(var(--bevel-dark)) hsl(var(--bevel-dark)) hsl(var(--bevel-light));
+  background: hsl(var(--secondary));
+  box-shadow: var(--rim);
+}
+
 /*
- * Scrollbars, drawn the way Motif drew them: an inset trough with a raised
- * thumb, both built from the same bevel tokens as every other control, so all
- * four tubes get one without any per-preset work.
+ * Scrollbars as the old toolkits drew them: an inset trough with a raised
+ * thumb, both built from the same bevel tokens as every other control, so
+ * every theme gets one without any work of its own.
  *
  * This exists because the document panes had no scroll affordance at all. macOS
  * and iOS default to overlay scrollbars that appear only mid-gesture, so a
@@ -546,12 +833,13 @@
  */
 @media (pointer: fine) {
   ::-webkit-scrollbar {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 
   ::-webkit-scrollbar-track {
-    background: hsl(var(--muted));
+    /* a dither of two greys, as a trough always was */
+    background: repeating-conic-gradient(hsl(var(--secondary)) 0 25%, hsl(var(--muted)) 0 50%) 0 0 / 4px 4px;
     border-style: solid;
     border-width: 2px;
     border-color: hsl(var(--bevel-dark)) hsl(var(--bevel-light)) hsl(var(--bevel-light))
@@ -613,7 +901,7 @@
 
 /*
  * A notice lands the way a window does: mapped in two frames, no slide. The
- * source it was adapted from eases in from the side; a Motif message box
+ * source it was adapted from eases in from the side; an old message box
  * simply appeared, and the 20ms of nothing is what makes it feel that way.
  */
 .notice-in {
@@ -637,17 +925,6 @@
   to {
     opacity: 0;
   }
-}
-
-/* A terminal caret is on or off, never in between */
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.caret-blink {
-  animation: caret-blink 1s steps(2, start) infinite;
 }
 
 @keyframes crt-roll {
@@ -731,11 +1008,23 @@ html:has([data-pal-perch]) {
   --piix-z: 81;
 }
 
+/* A light line round everything that lies on the photo, so that its dark outline is not lost on a dark street */
+[data-piixpal],
+li[data-icon-id] button > span:first-child {
+  filter: drop-shadow(2px 0 var(--icon-edge)) drop-shadow(-2px 0 var(--icon-edge)) drop-shadow(0 2px var(--icon-edge))
+    drop-shadow(0 -2px var(--icon-edge));
+}
+
 /* The creatures are decoration; a printed resume does not carry them */
 @media print {
   [data-piixpal],
   [data-piixpal-ui] {
     display: none !important;
+  }
+
+  /* Ink is read closer than a screen: every step of the scale, a quarter smaller */
+  html {
+    font-size: 75%;
   }
 }
 

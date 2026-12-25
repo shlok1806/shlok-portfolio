@@ -8,16 +8,16 @@ import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 
 /*
- * three.js and the model are only ever needed for these few seconds, so they
- * load on their own - in the boot worker, or here where it cannot run - and
+ * three.js is only ever needed for these few seconds, so it
+ * loads on its own - in the boot worker, or here where it cannot run - and
  * the desktop's own bundle does not carry them. Not next/dynamic: it
  * suspends, and React delays revealing a resolved Suspense boundary.
  */
 const loadScene = () => import("./boot/MacScene").then((m) => m.loadMacScene());
 
-/** How long a slow connection or machine may keep a visitor looking at black before the desktop just appears */
+/** How long a slow connection or machine may keep a visitor looking at the name before the desktop just appears */
 const LOAD_LIMIT = 4000;
-/** The last frame is the desktop at 1:1; the overlay steps out over three frames */
+/** The last frame is the desktop at 1:1; the overlay fades off it */
 const FADE = 180;
 /** The xterm maps in over 100ms; photograph it once it has, or without it after WINDOW_WAIT */
 const MAPPED = 150;
@@ -49,13 +49,16 @@ function frozenAt(): number | null {
   return v === null || Number.isNaN(Number(v)) ? null : Number(v);
 }
 
+/** Whether the console is the night's; it does not change while it plays */
+const isNight = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+
 /** Whether the stage can be drawn in a worker: a canvas that can hand itself over, and a worker to take it */
 function offMainThread(): boolean {
   return typeof Worker !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
 }
 
 /**
- * The desktop as a picture, for the Macintosh's screen. Rasterising it holds
+ * The desktop as a picture, for the console's screen. Rasterising it holds
  * the main thread for half a second, which is why only the worker's stage
  * gets one. It waits for the first window to finish mapping in: until then
  * the window is only an outline, and its frame and contents are not drawn.
@@ -88,8 +91,9 @@ async function photograph(el: HTMLElement): Promise<ImageBitmap> {
 }
 
 /**
- * The boot, as an overlay over a desktop that is already running: a Macintosh
- * on a dark stage gets plugged in and powers up showing that desktop, then the
+ * The boot, as an overlay over a desktop that is already running. The name and
+ * what he does are on it from the first paint, in the HTML, before any script.
+ * Under them a console gets plugged in on a dark stage and powers up showing that desktop, then the
  * camera goes in through the glass and the overlay steps away to the real
  * thing.
  *
@@ -110,6 +114,7 @@ export function MacBoot({ desktop, onDone }: Props) {
   const [offMain, setOffMain] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [freeze, setFreeze] = useState<number | null>(null);
+  const [entering, setEntering] = useState(false);
   const [fading, setFading] = useState(false);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -143,9 +148,8 @@ export function MacBoot({ desktop, onDone }: Props) {
       setOffMain(false);
       loadScene().then(
         (S) => live && setScene(() => S),
-        () => {
-          /* the load limit ends the boot */
-        },
+        // The load limit ends the boot
+        (e) => console.warn("The boot scene did not load.", e),
       );
     };
 
@@ -165,18 +169,20 @@ export function MacBoot({ desktop, onDone }: Props) {
             if (el)
               photograph(el).then(
                 (bitmap) => live && send({ type: "desktop", bitmap }, [bitmap]),
-                () => {
-                  /* the screen keeps its boot glyph */
-                },
+                // The screen keeps its boot glyph
+                (e) => console.warn("The desktop could not be photographed for the boot.", e),
               );
-          } else if (data.type === "arrive") arriveRef.current();
+          } else if (data.type === "enter") setEntering(true);
+          else if (data.type === "arrive") arriveRef.current();
           else {
+            console.warn("The boot scene could not be drawn in a worker.", data.message);
             w.terminate();
             worker = null;
             onMain();
           }
         };
-        w.onerror = () => {
+        w.onerror = (e) => {
+          console.warn("The boot worker stopped.", e?.message);
           w.terminate();
           worker = null;
           onMain();
@@ -189,10 +195,12 @@ export function MacBoot({ desktop, onDone }: Props) {
             height: window.innerHeight,
             pixelRatio: window.devicePixelRatio || 1,
             freeze: frozen,
+            night: isNight(),
           },
           [offscreen],
         );
-      } catch {
+      } catch (e) {
+        console.warn("The boot worker could not start.", e);
         worker = null;
         onMain();
       }
@@ -218,43 +226,40 @@ export function MacBoot({ desktop, onDone }: Props) {
   }, [finish, desktop]);
 
   const onReady = useCallback(() => setReady(true), []);
+  const onEnter = useCallback(() => setEntering(true), []);
 
   return (
     <div
-      className="fixed inset-0 z-[300] bg-[#000]"
-      style={fading ? { animation: `crt-line ${FADE}ms steps(3) both` } : undefined}
+      className="fixed inset-0 z-[300] bg-[hsl(var(--ink))] [image-rendering:pixelated]"
+      style={fading ? { animation: `crt-line ${FADE}ms ease-out both` } : undefined}
     >
       <div aria-hidden>
         {offMain && (
           <canvas
             ref={canvasRef}
             className="absolute inset-0 h-full w-full"
-            style={{ imageRendering: "pixelated" }}
           />
         )}
-        {Scene && <Scene freeze={freeze} onReady={onReady} onArrive={arrive} />}
+        {Scene && <Scene freeze={freeze} night={isNight()} onReady={onReady} onEnter={onEnter} onArrive={arrive} />}
       </div>
 
       {/*
-        Fixed colours rather than theme tokens, as the text console had: this
-        is the machine before X, whichever tube comes up afterwards.
+        The colors of the drawn things, light on the dark room before
+        anything is on, whichever theme comes up afterwards.
       */}
-      {ready && !fading && (
-        <div className="pointer-events-none fixed inset-x-4 bottom-4 flex flex-col-reverse gap-1 font-[family-name:var(--font-mono-src)] text-[11px] text-[#6d7370] sm:inset-x-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:text-[12px]">
-          <span>
-            <a
-              className="pointer-events-auto underline decoration-dotted underline-offset-2"
-              href="https://poly.pizza/m/goeJLARWbs"
-              target="_blank"
-              rel="noreferrer"
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              Macintosh Classic
-            </a>{" "}
-            by Charlie, CC-BY 3.0
-          </span>
-          <span>{touch ? "tap to skip" : "press any key to skip"}</span>
-        </div>
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-5 top-[max(7%,calc(var(--safe-top)+24px))] text-center transition-opacity duration-200 ${
+          entering ? "opacity-0" : ""
+        }`}
+      >
+        <p className="text-name font-bold text-[var(--icon-amber)]">{PROFILE.name}</p>
+        <p className="mx-auto mt-3 max-w-[30em] text-lead text-[var(--icon-shine)]">{PROFILE.lines[0]}</p>
+      </div>
+      {ready && !entering && !fading && (
+        <p className="pointer-events-none absolute inset-x-5 bottom-[calc(var(--safe-bottom)+16px)] text-center text-ui text-[var(--icon-chrome)]">
+          {touch ? "tap to skip" : "press any key to skip"}
+        </p>
       )}
 
       <p className="sr-only">

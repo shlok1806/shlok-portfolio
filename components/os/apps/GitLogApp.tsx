@@ -3,11 +3,11 @@
 import { GITHUB, busiestDay, contributionLevel, monthColumns, relativeDate } from "@/lib/github";
 import { DocShell, DocTitle } from "./DocShell";
 
-const CELL = 9;
+const CELL = 12;
 const GAP = 2;
 const COL = CELL + GAP;
-const TOP = 14;
-const LEFT = 26;
+const TOP = 22;
+const LEFT = 36;
 /* GitHub's four bands as opacities of the accent, so the graph recolours with the tube */
 const LEVEL_ALPHA = [0.1, 0.35, 0.6, 0.8, 1] as const;
 const DAY_LABELS: [number, string][] = [
@@ -17,13 +17,13 @@ const DAY_LABELS: [number, string][] = [
 ];
 
 /**
- * gitlog: the last year of commits as the contribution graph, drawn in the
+ * Latest commits: the last year of commits as the contribution graph, drawn in the
  * tube's accent, plus the repositories the site links to. The source is a
  * scrolling card with a year picker; the snapshot only holds one year, so
  * this holds still.
  */
 export function GitLogApp() {
-  const { contributions, repos, syncedAt, login } = GITHUB;
+  const { contributions, repos, syncedAt } = GITHUB;
   const weeks = contributions.weeks;
   const max = busiestDay(weeks);
   const width = LEFT + weeks.length * COL;
@@ -32,10 +32,11 @@ export function GitLogApp() {
   const repoRows = Object.entries(repos).sort((a, b) => b[1].pushedAt.localeCompare(a[1].pushedAt));
 
   return (
-    <DocShell status={`gitlog  ·  ${login}  ·  synced ${synced.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`}>
-      <DocTitle>git log</DocTitle>
+    <DocShell status="Latest commits">
+      <DocTitle>Latest commits</DocTitle>
       <p className="text-foreground">
-        {contributions.total.toLocaleString("en-US")} contributions in the last year
+        {contributions.total.toLocaleString("en-US")} contributions in the year to{" "}
+        {synced.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}
       </p>
       <div className="bevel-in mt-3 overflow-x-auto bg-card p-2 text-card-foreground">
         <svg
@@ -45,15 +46,15 @@ export function GitLogApp() {
           role="img"
           aria-label={`Contribution graph, ${contributions.total} contributions from ${contributions.from} to ${contributions.to}`}
           shapeRendering="crispEdges"
-          className="block max-w-none font-[family-name:var(--font-ui)] text-[9px]"
+          className="block max-w-none font-sans text-note"
         >
           {monthColumns(contributions.from, weeks.length).map((m) => (
-            <text key={`${m.label}-${m.week}`} x={LEFT + m.week * COL} y={9} className="fill-faint">
+            <text key={`${m.label}-${m.week}`} x={LEFT + m.week * COL} y={14} className="fill-faint">
               {m.label}
             </text>
           ))}
           {DAY_LABELS.map(([row, label]) => (
-            <text key={label} x={0} y={TOP + row * COL + CELL - 1} className="fill-faint">
+            <text key={label} x={0} y={TOP + row * COL + CELL} className="fill-faint">
               {label}
             </text>
           ))}
@@ -76,7 +77,7 @@ export function GitLogApp() {
       </div>
 
       <p className="mt-4 text-accent-ink">repositories</p>
-      <table className="mt-1 w-full border-collapse text-[12px]">
+      <table className="mt-1 w-full border-collapse text-ui">
         <thead>
           <tr className="text-left text-faint">
             <th className="pr-3 font-normal">name</th>

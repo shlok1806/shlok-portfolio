@@ -6,7 +6,7 @@ import { PixelIcon } from "@/lib/os/icons";
 import { playSfx } from "@/lib/sfx";
 import { WALLPAPERS } from "@/lib/os/wallpapers";
 import { readSafeArea } from "@/lib/os/safeArea";
-import { PRESETS } from "@/lib/theme/presets";
+import { PRESETS, type Preset } from "@/lib/theme/presets";
 import { appShortcut, ariaShortcut, shortcutFor } from "@/lib/os/shortcuts";
 import { createMenuAim, placeSubmenu, type Placement } from "@/lib/os/menuAim";
 import { SMALL_W } from "@/hooks/useWindowManager";
@@ -26,6 +26,8 @@ interface Props {
   touch: boolean;
   currentWallpaper: string;
   /** null until the stored tube is known */
+  /** the themes, with the names they have by the visitor's light or dark */
+  presets?: Preset[];
   currentPreset: string | null;
   onLaunch: (appId: string) => void;
   onChooseWallpaper: (id: string) => void;
@@ -60,6 +62,7 @@ export function RootMenu({
   panelHeight,
   touch,
   currentWallpaper,
+  presets = PRESETS,
   currentPreset,
   onLaunch,
   onChooseWallpaper,
@@ -99,18 +102,14 @@ export function RootMenu({
   const drilled = drill ? open : null;
 
   /*
-   * hover: with no focus: pair was the only one left in the shell, and on touch
-   * it is worse than useless: a tap leaves the row lit up until something else
-   * is tapped, so the menu closes with a highlight painted on whatever the
-   * finger last touched. Now there is no hover style at all: the mouse moves
-   * focus, so a row that only the pointer crossed on its way to a submenu is
-   * never lit. min-h-6 because a row without a pixmap - every Background entry -
-   * came out 23px, a pixel under the minimum for a mouse.
+   * No hover style at all: the mouse moves focus, so a row that only the
+   * pointer crossed on its way to a submenu is never lit, and a tap leaves
+   * nothing lit behind it.
    */
-  const row = `flex w-full items-center gap-3 text-left leading-none focus:bg-primary focus:text-primary-foreground focus:outline-none aria-expanded:bg-primary aria-expanded:text-primary-foreground ${
-    touch ? "min-h-11 px-3 py-2" : "min-h-6 px-3 py-[5px]"
+  const row = `row flex w-full items-center gap-3 px-3 text-left focus:bg-primary focus:text-primary-foreground focus:outline-none aria-expanded:bg-primary aria-expanded:text-primary-foreground ${
+    touch ? "min-h-11" : "min-h-[34px]"
   }`;
-  const label = "px-3 py-1 text-[11px] uppercase leading-none tracking-wider text-faint";
+  const label = "px-3 pb-1 pt-1.5 text-note text-faint";
   const spotlight = shortcutFor("spotlight");
 
   /*
@@ -300,7 +299,7 @@ export function RootMenu({
   };
 
   /*
-   * The keyboard, the way a Motif menu answered it: up and down walk the
+   * The keyboard, the way an old UNIX menu answered it: up and down walk the
    * entries, right or Enter opens a submenu and steps into it, left or Escape
    * steps back out to the row it came from. An Escape that only closes a
    * submenu is consumed, so the desktop does not also close the whole menu, or
@@ -366,13 +365,13 @@ export function RootMenu({
             }}
             className={row}
           >
-            <span aria-hidden className="w-5 shrink-0 text-center">
-              {w.id === currentWallpaper ? "•" : ""}
+            <span aria-hidden className="grid w-8 shrink-0 place-items-center">
+              {w.id === currentWallpaper && <PixelIcon name="check" size={16} />}
             </span>
             {w.name}
           </button>
         ))
-      : PRESETS.map((p) => (
+      : presets.map((p) => (
           <button
             key={p.id}
             role="menuitemradio"
@@ -384,15 +383,15 @@ export function RootMenu({
             }}
             className={row}
           >
-            <span aria-hidden className="grid w-5 shrink-0 place-items-center">
+            <span aria-hidden className="grid w-8 shrink-0 place-items-center">
               <Swatch color={p.swatch.primary} />
             </span>
             <span className="flex-1">{p.name}</span>
-            <span aria-hidden className="pl-4 text-[11px] opacity-70">
+            <span aria-hidden className="pl-4 text-note opacity-80">
               {p.code}
             </span>
-            <span aria-hidden className="w-2 text-center">
-              {p.id === currentPreset ? "•" : ""}
+            <span aria-hidden className="grid w-4 place-items-center">
+              {p.id === currentPreset && <PixelIcon name="check" size={16} />}
             </span>
           </button>
         ));
@@ -408,8 +407,7 @@ export function RootMenu({
       onClick={() => openSub(id, false)}
       className={row}
     >
-      {/* h-4 so a swatch row stands as tall as a pixmap row */}
-      <span aria-hidden className="grid h-4 w-5 shrink-0 place-items-center">
+      <span aria-hidden className="grid w-8 shrink-0 place-items-center">
         {icon}
       </span>
       <span className="flex-1">{TITLES[id]}</span>
@@ -419,9 +417,9 @@ export function RootMenu({
     </button>
   );
 
-  const tube = PRESETS.find((p) => p.id === currentPreset);
+  const tube = presets.find((p) => p.id === currentPreset);
   const panel =
-    "bevel-out absolute z-[85] select-none overflow-y-auto bg-secondary py-0.5 font-[family-name:var(--font-ui)] text-[13px] text-secondary-foreground focus:outline-none";
+    "bevel-out sheet absolute z-[85] select-none overflow-y-auto bg-secondary p-1.5 text-ui text-secondary-foreground focus:outline-none";
   /*
    * A menu taller than the screen scrolls rather than spilling off it. dvh,
    * not vh: on a phone 100vh is the height the page would have with the
@@ -444,7 +442,7 @@ export function RootMenu({
         onKeyDown={onKeys(drilled !== null)}
         // The cascade is pinned to a row that has just scrolled out from under it
         onScroll={() => open && !drill && closeSub(false)}
-        className={`${panel} min-w-[190px]`}
+        className={`${panel} min-w-[270px]`}
         style={{
           left: pos?.left ?? x,
           top: pos?.top ?? y,
@@ -456,19 +454,19 @@ export function RootMenu({
         {drilled ? (
           <>
             <button role="menuitem" data-row="back" onClick={() => closeSub(true)} className={row}>
-              <span aria-hidden className="w-5 shrink-0 text-center">
+              <span aria-hidden className="grid w-8 shrink-0 place-items-center text-head">
                 ‹
               </span>
               Back
             </button>
-            <p role="presentation" className={`border-y border-border ${label}`}>
+            <p role="presentation" className={label}>
               {TITLES[drilled]}
             </p>
             {items(drilled)}
           </>
         ) : (
           <>
-            <p role="presentation" className={`border-b border-border pb-1 pt-1 ${label}`}>
+            <p role="presentation" className={label}>
               ShlokOS
             </p>
             {/* twm called it "Run..."; it is the one entry that is not an app */}
@@ -480,9 +478,9 @@ export function RootMenu({
                 onDismiss();
                 onSpotlight();
               }}
-              className={`${row} border-b border-border`}
+              className={row}
             >
-              <span aria-hidden className="grid w-5 shrink-0 place-items-center">
+              <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                 <PixelIcon name="search" size={16} />
               </span>
               <span className="flex-1">Spotlight...</span>
@@ -500,7 +498,7 @@ export function RootMenu({
               "tube",
               tube && <Swatch color={tube.swatch.primary} />,
             )}
-            <div role="separator" className="border-t border-border" />
+            <div role="separator" className="my-1 h-px bg-border" />
             {MENU_APPS.map((app) => {
               const key = appShortcut(app.id);
               return (
@@ -515,8 +513,7 @@ export function RootMenu({
                   }}
                   className={row}
                 >
-                  <span aria-hidden className="grid w-5 shrink-0 place-items-center">
-                    {/* 16 is the grid 1:1; 14 lands between pixels and snaps unevenly */}
+                  <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                     <PixelIcon name={app.icon} size={16} />
                   </span>
                   <span className="flex-1">{app.title}</span>
@@ -541,7 +538,7 @@ export function RootMenu({
           onPointerMove={onSubMove}
           onPointerLeave={onLeave}
           onKeyDown={onKeys(true)}
-          className={`${panel} min-w-[150px]`}
+          className={`${panel} min-w-[220px]`}
           style={{
             left: placement?.left ?? 0,
             top: placement?.top ?? 0,

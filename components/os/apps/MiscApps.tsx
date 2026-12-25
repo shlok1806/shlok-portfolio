@@ -9,7 +9,7 @@ import { DocShell, DocTitle, Rule } from "./DocShell";
 
 export function SkillsApp() {
   return (
-    <DocShell status={`skills.json  ${SKILLS.length} keys`}>
+    <DocShell status="Skills">
       {/* JSON, so it wraps the way an editor would rather than as prose */}
       <div className="verbatim">
         <p className="text-faint">{"{"}</p>
@@ -34,7 +34,7 @@ export function SkillsApp() {
 
 export function EducationApp() {
   return (
-    <DocShell status="education.md">
+    <DocShell status="Education">
       <IlliniBanner className="bevel-in mb-4 block h-[52px] w-auto" />
       <DocTitle>{EDUCATION.degree}</DocTitle>
       <p className="text-muted-foreground">{EDUCATION.school}</p>
@@ -71,7 +71,7 @@ export function EducationApp() {
 }
 
 /**
- * contact.txt. Every line has a copy button, because the one thing anyone
+ * Contact. Every line has a copy button, because the one thing anyone
  * does with a contact card is put the address somewhere else.
  */
 export function ContactApp() {
@@ -79,10 +79,10 @@ export function ContactApp() {
   const [copied, setCopied] = useState<string | null>(null);
 
   return (
-    <DocShell status={copied ? `contact.txt  ·  ${copied} copied` : "contact.txt"}>
+    <DocShell status={copied ? `Contact  ·  ${copied} copied` : "Contact"}>
       <DocTitle>{PROFILE.name}</DocTitle>
-      <p className="max-w-[52ch] text-foreground">
-        {PROFILE.status}. Interested in {PROFILE.interests.join(", ")}.
+      <p className="measure text-foreground">
+        I like {PROFILE.interests.slice(0, -1).join(", ")}, and {PROFILE.interests.at(-1)}.
       </p>
       <Rule />
       {/*
@@ -91,23 +91,26 @@ export function ContactApp() {
         by slop. A finger gets rows a full target tall instead, with nothing
         between them - two 44px targets do not fit in a 28px pitch.
       */}
-      <ul className="space-y-2 coarse:space-y-0">
+      <ul className="space-y-2.5 coarse:space-y-0">
         {LINKS.map((l) => (
           <li key={l.label} className="flex items-center gap-3">
-            <span className="w-[72px] shrink-0 text-faint">{l.label}</span>
-            <a
-              href={l.href}
-              target={l.href.startsWith("http") ? "_blank" : undefined}
-              rel="noopener noreferrer"
-              onClick={() => event("outbound", { label: l.label })}
-              className="-my-0.5 min-w-0 flex-1 truncate py-0.5 text-accent-ink underline underline-offset-2 hover:bg-primary hover:text-primary-foreground hover:no-underline coarse:my-0 coarse:py-3"
-            >
-              {l.value}
-            </a>
+            {/* On a phone the label stands over the address, which has the width to show whole */}
+            <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:gap-3">
+              <span className="w-[84px] shrink-0 text-faint sm:self-center">{l.label}</span>
+              <a
+                href={l.href}
+                target={l.href.startsWith("http") ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                onClick={() => event("outbound", { label: l.label })}
+                className="-my-0.5 min-w-0 py-0.5 text-accent-ink underline underline-offset-2 [overflow-wrap:anywhere] hover:bg-primary hover:text-primary-foreground hover:no-underline sm:flex-1 coarse:-mt-2 coarse:mb-0 coarse:py-3 sm:coarse:mt-0"
+              >
+                {l.value}
+              </a>
+            </div>
             <CopyButton
               value={l.value}
               aria-label={`Copy ${l.label}`}
-              className="hit-slop"
+              className="min-w-[98px] justify-center coarse:min-h-11"
               onCopied={(on) => {
                 if (on) event("copy", { label: l.label });
                 setCopied(on ? l.label : null);

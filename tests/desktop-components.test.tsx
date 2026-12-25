@@ -20,11 +20,11 @@ describe("PanelClock", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("shows the time and opens xclock when pressed", () => {
+  it("shows the time and opens the clock when pressed", () => {
     const onOpen = vi.fn();
     render(<PanelClock onOpen={onOpen} />);
     expect(screen.getByText("14:07")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /open xclock/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open clock/i }));
     expect(onOpen).toHaveBeenCalledOnce();
   });
 

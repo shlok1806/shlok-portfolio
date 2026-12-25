@@ -1,7 +1,9 @@
 /**
- * Shared chrome for the document-style apps: a status line like a pager, and a
- * body set in the readable mono rather than VT323, because a real resume has to
- * survive being read.
+ * Shared chrome for the document-style apps: a page with room round it, set in
+ * the reading step, and one line under it that says what it holds.
+ *
+ * The strip at the foot covers a line that the lower edge would cut in half; the
+ * window sets its size (hooks/useWholeLines.ts).
  */
 export function DocShell({
   status,
@@ -12,11 +14,14 @@ export function DocShell({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-auto px-4 py-3 font-[family-name:var(--font-mono-src)] text-[13px] leading-[1.55]">
-        {children}
+      <div className="relative min-h-0 flex-1">
+        <div data-page className="h-full overflow-auto px-7 py-5 text-read coarse:px-4">
+          {children}
+        </div>
+        <div aria-hidden className="cut-line" />
       </div>
-      {/* Tabular, because a pager's status line is counters - and the player's is a clock that ticks */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-[3px] font-[family-name:var(--font-ui)] text-[12px] leading-none tabular-nums text-muted-foreground">
+      {/* The window's name or a plain count */}
+      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-4 py-1.5 text-ui tabular-nums text-muted-foreground">
         {status}
       </div>
     </div>
@@ -25,9 +30,23 @@ export function DocShell({
 
 export function DocTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-1 font-[family-name:var(--font-ui)] text-[24px] leading-none text-accent-ink glow">
+    <h2 className="mb-1 text-head font-bold text-accent-ink glow">
       {children}
     </h2>
+  );
+}
+
+/** What was done, a line each, in the reading step */
+export function Points({ lines }: { lines: string[] }) {
+  return (
+    <ul className="measure mt-3 space-y-2 text-read">
+      {lines.map((line) => (
+        <li key={line} className="relative pl-5">
+          <span aria-hidden className="absolute left-0 top-[11px] h-1.5 w-1.5 bg-border" />
+          {line}
+        </li>
+      ))}
+    </ul>
   );
 }
 

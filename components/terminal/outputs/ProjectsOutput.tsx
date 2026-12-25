@@ -5,7 +5,7 @@ import { warmScreenshots } from "@/lib/os/screenshots";
 import { useTerminalOpen } from "../TerminalOpenContext";
 
 /* py so a row is a 24px target under a mouse and a 44px one under a finger, with the text still centred in it */
-const ROW = "group flex w-full items-baseline gap-x-3 px-1 -mx-1 py-0.5 text-left coarse:py-3";
+const ROW = "group flex w-full items-baseline gap-x-3 px-1 -mx-1 py-0.5 text-ui text-left coarse:py-3";
 
 export function ProjectsOutput() {
   const open = useTerminalOpen();
@@ -17,20 +17,17 @@ export function ProjectsOutput() {
       and turned the whole scrollport sideways.
     */
     <div className="space-y-[3px] px-1">
-      <p className="text-faint text-[11px] mb-2">
-        total {PROJECTS.length}   drwxr-xr-x  shlok  staff
-      </p>
       {PROJECTS.map((p) => {
         const desc = p.note ? `${p.tagline} · ${p.note}` : p.tagline;
         const cells = (
           <>
-            <span className="text-faint text-[13px] shrink-0 hidden sm:block w-[82px] group-hover:text-inherit">drwxr-xr-x</span>
-            <span className="text-faint text-[13px] shrink-0 w-[68px] group-hover:text-inherit">{p.date}</span>
-            <span className="text-accent-ink font-bold text-[13px] shrink-0 w-[116px] group-hover:text-inherit">
+            <span className="w-[9ch] shrink-0 text-faint group-hover:text-inherit group-focus:text-inherit">{p.date}</span>
+            <span className="w-[18ch] shrink-0 font-bold text-accent-ink group-hover:text-inherit group-focus:text-inherit">
               {p.name}
             </span>
-            <span className="text-accent-ink text-[13px] shrink-0 w-[96px] group-hover:text-inherit">[{p.stack}]</span>
-            <span className="text-faint text-[12px] hidden md:block flex-1 min-w-0 group-hover:text-inherit"># {desc}</span>
+            <span className="hidden min-w-0 flex-1 text-muted-foreground group-hover:text-inherit group-focus:text-inherit md:block">
+              {desc}
+            </span>
           </>
         );
 

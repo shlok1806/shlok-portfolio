@@ -56,16 +56,16 @@ describe("notify", () => {
   });
 
   it("folds a repeat of a notice on screen into it, newest and with a fresh clock", () => {
-    const a = notify("info", "Motif tube", "stays");
-    notify("info", "CDE tube", "stays");
+    const a = notify("info", "Console tube", "stays");
+    notify("info", "twm tube", "stays");
     vi.advanceTimersByTime(NOTICE_TTL_MS - 1000);
-    expect(notify("info", "Motif tube", "stays")).toBe(a);
-    expect(getNotices().map((n) => n.title)).toEqual(["CDE tube", "Motif tube"]);
+    expect(notify("info", "Console tube", "stays")).toBe(a);
+    expect(getNotices().map((n) => n.title)).toEqual(["twm tube", "Console tube"]);
     vi.advanceTimersByTime(2000);
     // The first copy's clock would have run out by now
-    expect(getNotices().map((n) => n.title)).toEqual(["Motif tube"]);
+    expect(getNotices().map((n) => n.title)).toEqual(["Console tube"]);
     // A different text is a different message
-    notify("info", "Motif tube", "other");
+    notify("info", "Console tube", "other");
     expect(getNotices()).toHaveLength(2);
   });
 

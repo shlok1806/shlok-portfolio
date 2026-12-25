@@ -3,16 +3,16 @@
 import { useSyncExternalStore } from "react";
 import {
   dismiss,
-  getNotices,
-  getServerNotices,
+  getServerShown,
+  getShown,
   holdNotice,
   releaseNotice,
   runAction,
   subscribeNotices,
 } from "@/lib/os/notify";
 
-/** The current notices, live. Posting is `notify()` in lib/os/notify. */
+/** The notice on the screen, live. Posting is `notify()` in lib/os/notify. */
 export function useNotifications() {
-  const notices = useSyncExternalStore(subscribeNotices, getNotices, getServerNotices);
-  return { notices, dismiss, runAction, hold: holdNotice, release: releaseNotice };
+  const notice = useSyncExternalStore(subscribeNotices, getShown, getServerShown);
+  return { notice, dismiss, runAction, hold: holdNotice, release: releaseNotice };
 }

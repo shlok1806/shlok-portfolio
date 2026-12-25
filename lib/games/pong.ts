@@ -212,8 +212,8 @@ export const PONG: GameDef = {
   controls: "Up/Down or W/S to move",
   w: W,
   h: H,
-  winW: 520,
-  winH: 452,
+  winW: 560,
+  winH: 486,
   // Reads up and down only, so a four-way pad gave it two keys that did nothing
   pad: "ud",
   create: () => new PongGame(),

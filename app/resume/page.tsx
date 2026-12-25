@@ -3,7 +3,6 @@ import { PROFILE, LINKS, EXPERIENCE, PROJECTS, SKILLS, EDUCATION } from "@/lib/c
 import { JsonLd } from "@/components/site/JsonLd";
 import { SpeculationRules } from "@/components/site/SpeculationRules";
 import { resumeJsonLd } from "@/lib/seo";
-import { PiixPal } from "piixpal/react";
 
 /*
  * The text version of the desktop.
@@ -16,8 +15,7 @@ import { PiixPal } from "piixpal/react";
 
 export const metadata: Metadata = {
   title: "Resume - Shlok Thakkar",
-  description:
-    "Shlok Thakkar - software engineer. CS + Economics @ UIUC. Johnson Controls AI Lab at Illinois Research Park, Charm++ parallel runtime at UIUC's Parallel Programming Lab.",
+  description: `The resume of ${PROFILE.name}. ${PROFILE.lines.join(" ")}`,
   alternates: { canonical: "/resume" },
 };
 
@@ -52,7 +50,7 @@ const INLINE = "hit-slop whitespace-nowrap";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-10">
-      <h2 className="break-after-avoid border-b border-neutral-300 pb-1 text-[13px] font-bold uppercase tracking-[0.18em] text-neutral-900">
+      <h2 className="break-after-avoid border-b border-neutral-300 pb-1 text-head font-bold text-neutral-950">
         {title}
       </h2>
       <div className="mt-4 space-y-6">{children}</div>
@@ -72,30 +70,17 @@ export default function ResumePage() {
         applied by script. Under the console tube those tokens resolve to light
         text on near-black, which is the wrong thing to hand a printer.
 
-        What it does borrow is the typography: the same mono the machine sets
-        its own chrome in, on the dates and the stack lists, so this reads as the
-        printout from that desktop rather than as a different site.
+        What it does borrow is the type: the same face and the same steps of
+        the scale as the windows. On paper the scale is a quarter smaller
+        (app/globals.css).
       */}
-      <main className="mx-auto max-w-[46rem] px-6 py-12 font-sans text-[14px] leading-relaxed text-neutral-800 print:max-w-none print:px-0 print:py-0">
-      {/* The command that would produce this file. Decorative, so it is kept
-          out of the accessibility tree and off the printed page. */}
-      <p
-        aria-hidden
-        className="mb-8 font-mono text-[12px] text-neutral-500 print:hidden"
-      >
-        shlok@portfolio:~$ cat resume.txt
-      </p>
+      <main className="mx-auto max-w-[46rem] px-6 py-12 text-page text-neutral-800 print:max-w-none print:px-0 print:py-0">
       <header>
-        <h1 className="text-[30px] font-bold leading-none tracking-tight text-neutral-950">
-          {PROFILE.name}
-          {/* Bitbug walks the letters of the name. Drawn on an overlay that is
-              aria-hidden and hidden in print, so the document itself is unchanged. */}
-          <PiixPal pal="bitbug" />
-        </h1>
+        <h1 className="text-name font-bold text-neutral-950">{PROFILE.name}</h1>
         <p className="mt-2 text-neutral-600">
           {PROFILE.role} · {PROFILE.location}
         </p>
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {LINKS.map((l) => (
             <li key={l.label}>
               <a
@@ -108,16 +93,16 @@ export default function ResumePage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 max-w-[54ch] text-neutral-700">{PROFILE.bio}</p>
-        <p className="mt-4 text-[13px] print:hidden">
+        <p className="mt-4 text-neutral-700">{PROFILE.lines.join(" ")}</p>
+        <p className="mt-4 print:hidden">
           <a
-            className={`${TARGET} font-medium text-blue-800 underline underline-offset-2`}
+            className={`${TARGET} font-bold text-blue-800 underline underline-offset-2`}
             href="/shlok_thakkar_resume.pdf"
             download
           >
             Download PDF
           </a>
-          <span className="text-neutral-400"> · </span>
+          <span className="text-neutral-600"> · </span>
           <a className={`${TARGET} text-blue-800 underline underline-offset-2`} href="/">
             Open the desktop version
           </a>
@@ -126,17 +111,17 @@ export default function ResumePage() {
 
       <Section title="Education">
         <div>
-          <h3 className="font-semibold text-neutral-950">{EDUCATION.degree}</h3>
-          <p className="font-mono text-[13px] tabular-nums text-neutral-600">
+          <h3 className="font-bold text-neutral-950">{EDUCATION.degree}</h3>
+          <p className="text-read tabular-nums text-neutral-600">
             {EDUCATION.school} · {EDUCATION.period}
           </p>
           <p className="text-neutral-700">{EDUCATION.detail}</p>
-          <p className="mt-2 text-[13px] text-neutral-600">
-            <span className="font-medium">Coursework: </span>
+          <p className="mt-2 text-neutral-600">
+            <span className="font-bold">Coursework: </span>
             {EDUCATION.coursework.join(", ")}
           </p>
-          <p className="mt-1 text-[13px] text-neutral-600">
-            <span className="font-medium">Awards: </span>
+          <p className="mt-1 text-neutral-600">
+            <span className="font-bold">Awards: </span>
             {EDUCATION.awards.join(" · ")}
           </p>
         </div>
@@ -146,10 +131,10 @@ export default function ResumePage() {
         {EXPERIENCE.map((role) => (
           <article key={`${role.org}-${role.period}`} className="break-inside-avoid">
             {/* The no-break space keeps a balanced heading from opening its second line on the dash */}
-            <h3 className="font-semibold text-neutral-950">
+            <h3 className="font-bold text-neutral-950">
               {role.role}&nbsp;- {role.org}
             </h3>
-            <p className="font-mono text-[13px] tabular-nums text-neutral-600">
+            <p className="text-read tabular-nums text-neutral-600">
               {role.period}
               {role.location && ` · ${role.location}`}
             </p>
@@ -165,22 +150,22 @@ export default function ResumePage() {
       <Section title="Projects">
         {PROJECTS.map((p) => (
           <article key={p.slug} className="break-inside-avoid">
-            <h3 className="font-semibold text-neutral-950">
+            <h3 className="font-bold text-neutral-950">
               {p.href ? (
                 <a
                   className={`${INLINE} text-blue-800 underline underline-offset-2`}
                   href={p.href}
                   rel="noopener noreferrer"
                 >
-                  {p.name.replace("/", "")}
+                  {p.name}
                 </a>
               ) : (
-                p.name.replace("/", "")
+                p.name
               )}
               <span className="font-normal text-neutral-600">&nbsp;- {p.tagline}</span>
-              {p.note && <span className="font-normal text-neutral-500"> ({p.note})</span>}
+              {p.note && <span className="font-normal text-neutral-600"> ({p.note})</span>}
             </h3>
-            <p className="font-mono text-[13px] text-neutral-600">
+            <p className="text-read text-neutral-600">
               {p.stackFull.join(" · ")}
               {p.demo && (
                 <>
@@ -208,14 +193,14 @@ export default function ResumePage() {
         <dl className="space-y-2">
           {SKILLS.map((row) => (
             <div key={row.key} className="sm:flex sm:gap-4">
-              <dt className="w-32 shrink-0 font-medium capitalize text-neutral-900">{row.key}</dt>
+              <dt className="w-32 shrink-0 font-bold capitalize text-neutral-900">{row.key}</dt>
               <dd className="text-neutral-700">{row.values.join(", ")}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
-      <footer className="mt-12 border-t border-neutral-300 pt-4 text-[13px] text-neutral-500">
+      <footer className="mt-12 border-t border-neutral-300 pt-4 text-read text-neutral-600">
         {PROFILE.status}.{" "}
         <a className={`${INLINE} text-blue-800 underline underline-offset-2`} href={LINKS[0].href}>
           {LINKS[0].value}

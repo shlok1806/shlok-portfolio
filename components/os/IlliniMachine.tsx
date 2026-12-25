@@ -1,5 +1,5 @@
 /**
- * The workstation in sysinfo, in school colours: an Illini Blue tube with the
+ * The workstation in About, in school colours: an Illini Blue tube with the
  * Block I up on its screen.
  *
  * This was box-drawing characters, which needed every line to be the same

@@ -40,7 +40,7 @@ export interface NoticeOptions {
   onLapse?: () => void;
 }
 
-/** How many show at once; older ones make room. */
+/** How many are kept, each with its Undo; older ones make room. One at a time is on the screen. */
 export const MAX_NOTICES = 4;
 /** How long a notice stays before it clears itself. */
 export const NOTICE_TTL_MS = 4500;
@@ -73,6 +73,8 @@ interface Clock {
 
 const EMPTY: readonly Notice[] = Object.freeze([]);
 let notices: readonly Notice[] = EMPTY;
+/** the one on the screen: the last that was posted, until it goes. An older one never comes back. */
+let shown: Notice | null = null;
 let seq = 0;
 const clocks = new Map<number, Clock>();
 const lapses = new Map<number, () => void>();
@@ -91,6 +93,16 @@ function arm(id: number, ms: number): void {
   c.timer = setTimeout(() => dismiss(id), ms);
 }
 
+/** Puts a notice on the screen. Whoever was reading the last one no longer can, so its clock runs again. */
+function show(notice: Notice): void {
+  const held = shown && shown.id !== notice.id ? clocks.get(shown.id) : undefined;
+  if (shown && held?.holds) {
+    held.holds = 1;
+    releaseNotice(shown.id);
+  }
+  shown = notice;
+}
+
 /** Takes notices off the list. Their lapse runs only when `lapse` is set. */
 function remove(ids: number[], lapse: boolean): void {
   const gone = new Set(ids.filter((id) => notices.some((n) => n.id === id)));
@@ -104,6 +116,7 @@ function remove(ids: number[], lapse: boolean): void {
     if (lapse && fn && gone.has(id)) due.push(fn);
   }
   if (gone.size > 0) {
+    if (shown && gone.has(shown.id)) shown = null;
     notices = notices.filter((n) => !gone.has(n.id));
     emit();
   }
@@ -127,6 +140,7 @@ export function notify(kind: NoticeKind, title: string, text?: string, options: 
     if (same) {
       notices = [...notices.filter((n) => n !== same), same];
       arm(same.id, NOTICE_TTL_MS);
+      show(same);
       emit();
       return same.id;
     }
@@ -139,6 +153,7 @@ export function notify(kind: NoticeKind, title: string, text?: string, options: 
   // Drop the oldest first; one that was holding something open lets it go
   const over = next.slice(0, Math.max(0, next.length - MAX_NOTICES)).map((n) => n.id);
   notices = next;
+  show(notice);
   clocks.set(id, { timer: null, due: 0, left: 0, holds: 0 });
   if (onLapse) lapses.set(id, onLapse);
   arm(id, action ? ACTION_TTL_MS : NOTICE_TTL_MS);
@@ -195,7 +210,9 @@ export function clearNotices(): void {
 
 /** Stable between changes, which is what useSyncExternalStore needs. */
 export const getNotices = (): readonly Notice[] => notices;
-export const getServerNotices = (): readonly Notice[] => EMPTY;
+/** The one on the screen. */
+export const getShown = (): Notice | null => shown;
+export const getServerShown = (): null => null;
 
 export function subscribeNotices(fn: () => void): () => void {
   listeners.add(fn);

@@ -21,7 +21,7 @@ function person() {
     name: PROFILE.name,
     url: SITE_URL,
     jobTitle: PROFILE.role,
-    description: PROFILE.bio,
+    description: PROFILE.lines.join(" "),
     image: `${SITE_URL}/opengraph-image`,
     // Every profile that is not this site; these are what tie the name to the accounts
     sameAs: LINKS.filter((l) => l.href.startsWith("http") && !l.href.startsWith(SITE_URL)).map(

@@ -24,21 +24,21 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 4;
-/* Wide enough that "experience.log" sets on one line at 12px */
-export const ICON_W = 104;
-export const ICON_H = 82;
+/* Two columns of these fit a 320px phone */
+export const ICON_W = 136;
+export const ICON_H = 98;
 /** vertical pitch of the default grid */
-export const ICON_PITCH = 86;
-/** height one more line of label adds: 12px text at leading-tight */
-export const LABEL_LINE_H = 15;
-/** the label's room inside the button's px-1 padding */
-const LABEL_W = ICON_W - 8;
+export const ICON_PITCH = 106;
+/** height one more line of label adds: the note step's line */
+export const LABEL_LINE_H = 22;
+/** the label's room inside the button's and its own padding */
+const LABEL_W = ICON_W - 24;
 
 let measure: CanvasRenderingContext2D | null | undefined;
 
 /**
  * How many lines a label sets on. ICON_PITCH leaves room for one, so a name
- * that wraps ("shlok_thakkar_resume.pdf") needs the icons under it moved down,
+ * that wraps needs the icons under it moved down,
  * or its second line sits on the next icon.
  */
 export function labelLines(title: string): number {
@@ -46,7 +46,7 @@ export function labelLines(title: string): number {
   measure ??= document.createElement("canvas").getContext("2d");
   if (!measure) return 1;
   const family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "sans-serif";
-  measure.font = `12px ${family}`;
+  measure.font = `15px ${family}`;
   return Math.max(1, Math.ceil(measure.measureText(title).width / LABEL_W));
 }
 
@@ -65,7 +65,8 @@ interface Drag {
 }
 
 /**
- * One desktop icon: a pixmap in a bevel over a label, draggable, remembered.
+ * One desktop icon: a pixel object with its name on a plate under it,
+ * draggable, remembered.
  *
  * The position is written straight to the element during a drag and handed to
  * React only on release, so a drag never round-trips through a render. The
@@ -158,7 +159,7 @@ export function DesktopIcon({
       ref={ref}
       // select-none so a long press drags the icon rather than selecting its label
       data-icon-id={id}
-      className="absolute z-[1] select-none data-[dragging]:z-[2] data-[dragging]:opacity-85 data-[dragging]:drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]"
+      className="absolute z-[1] select-none data-[dragging]:z-[2] data-[dragging]:drop-shadow-[8px_8px_0_rgba(0,0,0,0.4)]"
       // touch-action:none for the same reason the title bar sets it: a pan the
       // browser has claimed cannot be handed back from a pointermove handler
       style={{ left: pos.x, top: pos.y, width: ICON_W, touchAction: "none" }}
@@ -175,20 +176,16 @@ export function DesktopIcon({
         onKeyDown={(e) => e.key === "Enter" && onLaunch()}
         aria-label={`Open ${title}`}
         aria-pressed={selected}
-        className="flex w-full cursor-default flex-col items-center gap-1.5 px-1 py-1.5 text-center font-[family-name:var(--font-ui)] text-[12px] leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="group flex w-full cursor-default flex-col items-center gap-1.5 px-1 py-1 text-center text-note focus:outline-none"
       >
-        {/* Selection is a one-bit invert of the pixmap, not a tint over it */}
-        <span
-          aria-hidden
-          className={`bevel-out grid h-11 w-11 place-items-center ${
-            selected ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
-          }`}
-        >
-          {/* 32 is the 16x16 grid at exactly 2x, so the pixels stay square */}
+        {/* 64 px: the 32 by 32 drawing at exactly 2x */}
+        <span className="group-active:translate-y-0.5">
           <PixelIcon name={icon} size={32} />
         </span>
         <span
-          className={`max-w-full break-words ${selected ? "bg-primary px-1 text-primary-foreground" : ""}`}
+          className={`max-w-full break-words px-1.5 group-hover:underline group-focus-visible:outline group-focus-visible:outline-[3px] group-focus-visible:outline-offset-1 group-focus-visible:outline-[hsl(var(--sun))] ${
+            selected ? "bg-primary text-primary-foreground" : ""
+          }`}
           style={selected ? undefined : labelStyle}
         >
           {title}

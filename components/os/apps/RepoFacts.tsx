@@ -19,10 +19,10 @@ export function RepoFacts({ href, now }: { href?: string; now?: Date }) {
   return (
     <div
       data-slot="repo-facts"
-      className="bevel-in mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-2 py-1 text-[12px] text-muted-foreground"
+      className="bevel-in mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-2.5 py-1 text-ui text-muted-foreground"
     >
       <span className="flex items-center gap-1.5 text-foreground">
-        <PixelIcon name="commit" size={14} />
+        <PixelIcon name="commit" size={16} />
         {repo.full}
       </span>
       {parts.map((p) => (
