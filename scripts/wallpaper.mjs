@@ -19,23 +19,27 @@ const COLORS = 128;
 
 /** The widths in pictures' own pixels; the media queries in app/globals.css name the same */
 const WIDE = [640, 720, 768, 864, 960, 1280];
-const TALL = [216, 432, 540];
+
 
 /*
  * The crops, in the photo's own pixels. The dome's start low enough to leave
- * out the lit sign of a company on a building at the top right.
+ * out the lit sign of a company on a building at the top right; the tall one is
+ * the photo's whole width, so a narrow window has sky beside the dome.
  */
 const PHOTOS = {
   street: {
     file: "sunset.jpg",
     wide: { left: 0, top: 708, width: 1512, height: 945 },
     tall: { left: 325, top: 0, width: 821, height: 1653 },
+    tallWidths: [216, 270, 360, 432, 540],
     contrast: 1.07, saturation: 1.04, lift: 0,
   },
   dome: {
     file: "night.jpg",
     wide: { left: 0, top: 790, width: 1449, height: 906 },
-    tall: { left: 108, top: 500, width: 1239, height: 1921 },
+    tall: { left: 0, top: 500, width: 1449, height: 1921 },
+    // one more for the narrowest phones, where the dome would else fill the width
+    tallWidths: [180, 216, 270, 360, 432, 540],
     contrast: 1.18, saturation: 1.12, lift: -3,
   },
 };
@@ -108,7 +112,7 @@ async function cut(photo, crop, w) {
 }
 
 for (const [name, photo] of Object.entries(PHOTOS)) {
-  for (const [shape, widths] of [["wide", WIDE], ["tall", TALL]])
+  for (const [shape, widths] of [["wide", WIDE], ["tall", photo.tallWidths]])
     for (const w of widths) {
       const file = `public/desktop/${name}-${shape === "tall" ? "tall-" : ""}${w}.webp`;
       const { width, height, size } = await (await cut(photo, photo[shape], w)).webp({ lossless: true, effort: 6 }).toFile(file);

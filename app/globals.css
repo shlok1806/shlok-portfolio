@@ -241,7 +241,7 @@
     --dome: url("/desktop/dome-tall-540.webp");
     --wall-w: 1080px;
     --street-h: 2174px;
-    --dome-h: 1674px;
+    --dome-h: 1432px;
   }
 }
 @media (orientation: portrait) and (max-width: 864px) and (max-height: 1788px) {
@@ -250,7 +250,25 @@
     --dome: url("/desktop/dome-tall-432.webp");
     --wall-w: 864px;
     --street-h: 1740px;
-    --dome-h: 1340px;
+    --dome-h: 1146px;
+  }
+}
+@media (orientation: portrait) and (max-width: 720px) and (max-height: 1500px) {
+  :root {
+    --street: url("/desktop/street-tall-360.webp");
+    --dome: url("/desktop/dome-tall-360.webp");
+    --wall-w: 720px;
+    --street-h: 1450px;
+    --dome-h: 954px;
+  }
+}
+@media (orientation: portrait) and (max-width: 540px) and (max-height: 1138px) {
+  :root {
+    --street: url("/desktop/street-tall-270.webp");
+    --dome: url("/desktop/dome-tall-270.webp");
+    --wall-w: 540px;
+    --street-h: 1088px;
+    --dome-h: 716px;
   }
 }
 @media (orientation: portrait) and (max-width: 432px) and (max-height: 920px) {
@@ -259,7 +277,7 @@
     --dome: url("/desktop/dome-tall-216.webp");
     --wall-w: 432px;
     --street-h: 870px;
-    --dome-h: 670px;
+    --dome-h: 572px;
   }
 }
 
@@ -270,12 +288,12 @@
     --wall-ay: 0.62;
   }
 }
-/* A tablet held upright takes the larger dome, so that it shows below the window */
-@media (orientation: portrait) and (min-width: 600px) and (max-width: 864px) and (max-height: 1788px) {
+/* The narrowest phones take a smaller dome, so that there is sky beside it */
+@media (orientation: portrait) and (max-width: 360px) and (max-height: 920px) {
   .night {
-    --dome: url("/desktop/dome-tall-540.webp");
-    --wall-w: 1080px;
-    --dome-h: 1674px;
+    --dome: url("/desktop/dome-tall-180.webp");
+    --wall-w: 360px;
+    --dome-h: 478px;
   }
 }
 

@@ -975,7 +975,7 @@ export function Desktop() {
           windows={windows}
           focusedId={focusedId}
           barRef={barRef}
-          touch={touch}
+          compact={touch || small}
           preset={preset}
           mounted={mounted}
           soundOn={soundOn}
