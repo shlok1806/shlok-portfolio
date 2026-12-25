@@ -1,5 +1,5 @@
 import { PROFILE, EDUCATION, SKILLS } from "@/lib/content";
-import { IlliniMachine } from "../IlliniMachine";
+import { AsciiMacintosh } from "../AsciiMacintosh";
 import { DocShell, Rule } from "./DocShell";
 
 const FACTS: [string, string][] = [
@@ -17,7 +17,7 @@ export function SysInfoApp() {
   return (
     <DocShell status="About">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <IlliniMachine className="h-[152px] w-auto shrink-0" />
+        <AsciiMacintosh className="shrink-0 select-none font-mono text-[10px] leading-none text-accent-ink" />
         <div className="min-w-[240px] flex-1">
           <p className="text-head font-bold text-accent-ink glow">
             {PROFILE.name}
