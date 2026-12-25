@@ -57,6 +57,35 @@ export function freeSpot(size: { w: number; h: number }, open: WindowState[], ar
   }
 }
 
+/** What a game window has round its board: the frame's sides, then title bar and state line, and a row of keys */
+const SIDES = 14;
+const HEAD_AND_FOOT = 86;
+const KEYS = 60;
+/** Wide enough for the state line under the board */
+const LINE = 480;
+
+/**
+ * The window of a game shaped to its board, at the upper right: the board at
+ * the largest whole number of device pixels a unit that fits above the bar,
+ * and no more window than it needs. `grow` is the desktop's own step up.
+ */
+export function boardSpot(
+  board: { w: number; h: number; bezel: number; keys: boolean },
+  area: Rect,
+  dpr: number,
+  grow: number,
+): Rect {
+  const chrome = (HEAD_AND_FOOT + (board.keys ? KEYS : 0)) * grow;
+  const room = {
+    w: area.w - 2 * MARGIN - SIDES - 2 * board.bezel,
+    h: area.h - 2 * MARGIN - chrome - 2 * board.bezel,
+  };
+  const scale = Math.max(1, Math.floor(Math.min(room.w / board.w, room.h / board.h) * dpr)) / dpr;
+  const w = Math.min(area.w - 2 * MARGIN, Math.max(LINE * grow, Math.ceil(board.w * scale) + 2 * board.bezel + SIDES));
+  const h = Math.min(area.h - 2 * MARGIN, Math.ceil(board.h * scale) + 2 * board.bezel + chrome);
+  return { x: area.x + area.w - w - MARGIN, y: area.y + MARGIN, w, h };
+}
+
 /** The least that a card leaves of the photo, and the least it is high: whoami, whole */
 const CARD_FREE = 240;
 const CARD_MIN = 368;

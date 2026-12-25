@@ -99,6 +99,8 @@ export interface GameEntry {
   bezel?: number;
   winW: number;
   winH: number;
+  /** the desktop shapes the window to the board instead: as tall as fits, no wider than the board needs */
+  snug?: boolean;
   /** which on-screen controls a touch device gets; "cards" (undo, hint) shows with a mouse too */
   pad: "dpad" | "tap" | "flag" | "cards" | "none";
   /** the field's w and h swap in a frame taller than wide, and the game gets `upright` */
