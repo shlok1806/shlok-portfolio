@@ -60,6 +60,11 @@ export interface Game {
   readonly hud: string;
 }
 
+/** A cabinet a pointer plays directly: a tap at (x, y) in field units, flagging when `flag`. */
+export interface TapGame extends Game {
+  tap(x: number, y: number, flag: boolean): void;
+}
+
 export interface GameDef {
   id: string;
   title: string;
@@ -76,6 +81,6 @@ export interface GameDef {
   winW: number;
   winH: number;
   /** which on-screen controls a touch device gets */
-  pad: "dpad" | "ud" | "lr" | "tap";
+  pad: "dpad" | "lr" | "tap" | "flag";
   create(): Game;
 }

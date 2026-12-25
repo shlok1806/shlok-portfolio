@@ -113,7 +113,7 @@ export const MAN_PAGES: Record<string, Page> = {
     summary: "start a game",
     description: [
       "Opens the named game in its own window. Try snake, 2048, flappy,",
-      "breakout, or pong.",
+      "breakout, or mines.",
     ],
     seeAlso: ["games"],
   },

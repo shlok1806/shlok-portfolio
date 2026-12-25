@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readPalette } from "@/lib/games/palette";
 import { readBest, writeBest } from "@/lib/games/scores";
-import type { Btn, Emit, Game, GameDef, GameInput, Palette, SfxName } from "@/lib/games/types";
+import type { Btn, Emit, Game, GameDef, GameInput, Palette, SfxName, TapGame } from "@/lib/games/types";
 import { playSfx } from "@/lib/sfx";
 
 export type RunState = "idle" | "playing" | "paused" | "over";
@@ -111,6 +111,48 @@ export function useGameRunner(def: GameDef) {
   }, []);
 
   /**
+   * Where the logical field sits on the canvas in CSS px: the scale it is
+   * painted at and its top-left corner. Null until the canvas has a size.
+   */
+  const layout = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
+    if (!cw || !ch) return null;
+    const dpr = window.devicePixelRatio || 1;
+    /*
+     * Whole-number scaling only. A screen drawn at 2.7x lands its pixels on
+     * fractional device pixels and the browser antialiases every edge, which
+     * turns pixel art into mush - the one thing this look cannot survive.
+     */
+    const fit = Math.min((cw - BEZEL * 2) / def.w, (ch - BEZEL * 2) / def.h);
+    const unit = def.devicePixels ? dpr : 1;
+    const scale = Math.max(1, Math.floor(fit * unit)) / unit;
+    const ox = Math.round(((cw - def.w * scale) / 2) * unit) / unit;
+    const oy = Math.round(((ch - def.h * scale) / 2) * unit) / unit;
+    return { cw, ch, dpr, scale, ox, oy };
+  }, [def]);
+
+  /** A pointer's clientX/clientY in field units, or null off the canvas. */
+  const toField = useCallback(
+    (clientX: number, clientY: number): [number, number] | null => {
+      const canvas = canvasRef.current;
+      const l = layout();
+      if (!canvas || !l) return null;
+      const rect = canvas.getBoundingClientRect();
+      return [(clientX - rect.left - l.ox) / l.scale, (clientY - rect.top - l.oy) / l.scale];
+    },
+    [layout],
+  );
+
+  /** The running game, when it is one a pointer plays directly (mines). */
+  const tapGame = useCallback((): (TapGame & Game) | null => {
+    const g = gameRef.current;
+    return g && "tap" in g ? (g as TapGame & Game) : null;
+  }, []);
+
+  /**
    * Paints one frame: the screen, scaled to the largest whole-ish multiple that
    * fits, set into a bezel the colour of the window chrome. Games only ever draw
    * inside their own logical field, so none of them know how big the window is.
@@ -122,11 +164,11 @@ export function useGameRunner(def: GameDef) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const cw = canvas.clientWidth;
-    const ch = canvas.clientHeight;
-    if (!cw || !ch) return;
-
-    const dpr = window.devicePixelRatio || 1;
+    const l = layout();
+    if (!l) return;
+    const { cw, ch, dpr, scale, ox, oy } = l;
+    const sw = def.w * scale;
+    const sh = def.h * scale;
     const bw = Math.round(cw * dpr);
     const bh = Math.round(ch * dpr);
     if (canvas.width !== bw || canvas.height !== bh) {
@@ -135,18 +177,6 @@ export function useGameRunner(def: GameDef) {
     }
 
     const palette = paletteRef.current ?? readPalette(canvas);
-    /*
-     * Whole-number scaling only. A screen drawn at 2.7x lands its pixels on
-     * fractional device pixels and the browser antialiases every edge, which
-     * turns pixel art into mush - the one thing this look cannot survive.
-     */
-    const fit = Math.min((cw - BEZEL * 2) / def.w, (ch - BEZEL * 2) / def.h);
-    const unit = def.devicePixels ? dpr : 1;
-    const scale = Math.max(1, Math.floor(fit * unit)) / unit;
-    const sw = def.w * scale;
-    const sh = def.h * scale;
-    const ox = Math.round(((cw - sw) / 2) * unit) / unit;
-    const oy = Math.round(((ch - sh) / 2) * unit) / unit;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = palette.bezel;
@@ -164,7 +194,7 @@ export function useGameRunner(def: GameDef) {
     ctx.fillRect(0, 0, def.w, def.h);
     game.draw(ctx, palette);
     ctx.restore();
-  }, [def]);
+  }, [def, layout]);
 
   // Swapping tubes in the panel changes the class on <html>; repaint to match
   useEffect(() => {
@@ -339,5 +369,7 @@ export function useGameRunner(def: GameDef) {
     onKeyDown,
     onKeyUp,
     onBlur,
+    toField,
+    tapGame,
   };
 }

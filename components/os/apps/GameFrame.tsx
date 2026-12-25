@@ -21,30 +21,37 @@ function PadKey({
   btn,
   label,
   wide,
+  toggle,
+  onToggle,
   press,
   release,
 }: {
-  btn: Btn;
+  btn?: Btn;
   label: string;
   wide?: boolean;
-  press: (b: Btn) => void;
-  release: (b: Btn) => void;
+  /** a flag-pad toggle: shown pressed and announced with aria-pressed */
+  toggle?: boolean;
+  onToggle?: () => void;
+  press?: (b: Btn) => void;
+  release?: (b: Btn) => void;
 }) {
   return (
     <button
       aria-label={label}
+      aria-pressed={toggle}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.preventDefault();
-        press(btn);
+        if (btn) press?.(btn);
+        else onToggle?.();
       }}
-      onPointerUp={() => release(btn)}
-      onPointerLeave={() => release(btn)}
-      onPointerCancel={() => release(btn)}
+      onPointerUp={() => btn && release?.(btn)}
+      onPointerLeave={() => btn && release?.(btn)}
+      onPointerCancel={() => btn && release?.(btn)}
       style={{ touchAction: "none" }}
-      className={`bevel-out grid h-11 select-none place-items-center bg-secondary text-ui text-secondary-foreground active:bevel-in ${
-        wide ? "flex-1" : "w-12"
-      }`}
+      className={`grid h-11 select-none place-items-center bg-secondary text-ui text-secondary-foreground active:bevel-in ${
+        toggle ? "bevel-in" : "bevel-out"
+      } ${wide ? "flex-1" : "w-12"}`}
     >
       {label}
     </button>
@@ -90,6 +97,8 @@ export function GameFrame({ def }: { def: GameDef }) {
     onKeyDown,
     onKeyUp,
     onBlur,
+    toField,
+    tapGame,
   } = useGameRunner(def);
 
   const touch = useCoarsePointer();
@@ -102,9 +111,43 @@ export function GameFrame({ def }: { def: GameDef }) {
   // Where a touch finger went down on the board, for 2048 swipes
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
 
+  const mines = def.id === "mines";
+  // The touch pad's FLAG toggle: while on, a tap on the board flags
+  const [flagMode, setFlagMode] = useState(false);
+  // What last went down on the board of mines, so contextmenu can tell mouse from touch
+  const down = useRef<{ pointerType: string; button: number; x: number; y: number } | null>(null);
+  // A finger on the board: where it went down, and whether a hold already flagged
+  const finger = useRef<{ id: number; x: number; y: number; done: boolean } | null>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHold = () => {
+    if (hold.current !== null) clearTimeout(hold.current);
+    hold.current = null;
+  };
+  useEffect(() => clearHold, []);
+  // Leaving mines, or a new run (Restart, R, Play again), starts with the toggle off
+  const resetFlags = () => {
+    setFlagMode(false);
+    clearHold();
+    finger.current = null;
+    down.current = null;
+  };
+  useEffect(resetFlags, [state, def.id]);
+  const restart = () => {
+    resetFlags();
+    start();
+  };
+
+  const mineTap = (clientX: number, clientY: number, flag: boolean) => {
+    const at = toField(clientX, clientY);
+    if (at) tapGame()?.tap(at[0], at[1], flag);
+  };
+
   const Key = (p: { btn: Btn; label: string; wide?: boolean }) => (
     <PadKey {...p} press={press} release={release} />
   );
+
+  // The hud trims under 360px where it would push the state line over
+  const hudClass = def.id === "2048" || mines ? "truncate [@media(max-width:359px)]:hidden" : "truncate";
 
 
   return (
@@ -115,28 +158,80 @@ export function GameFrame({ def }: { def: GameDef }) {
         data-autofocus
         role="application"
         aria-label={`${def.title} - ${def.blurb}`}
-        onKeyDown={onKeyDown}
+        onKeyDown={(e) => {
+          if (e.code === "KeyR" || e.key?.toLowerCase() === "r") resetFlags();
+          onKeyDown(e);
+        }}
         onKeyUp={onKeyUp}
         onBlur={onBlur}
+        onContextMenu={(e) => {
+          if (!mines) return;
+          // stop the desktop's own root menu in every state
+          e.preventDefault();
+          e.stopPropagation();
+          if (state !== "playing") return;
+          // Right click flags; on touch, a long press already did and the
+          // browser's own long-press menu is only being stopped here
+          const d = down.current;
+          down.current = null;
+          if (d?.pointerType === "touch") return;
+          mineTap(e.clientX, e.clientY, true);
+        }}
         onPointerDown={(e) => {
           hostRef.current?.focus();
           // A one-button game is played by clicking the field itself
           if (def.pad === "tap" && state === "playing") press("a");
           if (def.id === "2048" && e.pointerType === "touch")
             swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          if (mines) down.current = { pointerType: e.pointerType, button: e.button, x: e.clientX, y: e.clientY };
+          if (mines && e.pointerType === "touch" && state === "playing") {
+            const f = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
+            finger.current = f;
+            clearHold();
+            hold.current = setTimeout(() => {
+              hold.current = null;
+              if (finger.current !== f) return;
+              f.done = true;
+              mineTap(e.clientX, e.clientY, true);
+            }, 500);
+          }
+        }}
+        onPointerMove={(e) => {
+          const f = finger.current;
+          if (!f || f.id !== e.pointerId || f.done) return;
+          if (Math.abs(e.clientX - f.x) > 10 || Math.abs(e.clientY - f.y) > 10) {
+            clearHold();
+            finger.current = null;
+          }
         }}
         onPointerUp={(e) => {
           const s = swipe.current;
           swipe.current = null;
-          if (!s || s.id !== e.pointerId || state !== "playing") return;
-          const dir = swipeDir(e.clientX - s.x, e.clientY - s.y);
-          if (dir) {
-            press(dir);
-            release(dir);
+          if (s && s.id === e.pointerId && state === "playing") {
+            const dir = swipeDir(e.clientX - s.x, e.clientY - s.y);
+            if (dir) {
+              press(dir);
+              release(dir);
+            }
           }
+          const f = finger.current;
+          if (f && f.id === e.pointerId) {
+            finger.current = null;
+            clearHold();
+            // A tap opens (or flags, with the pad on); a long press already did
+            if (!f.done && state === "playing") mineTap(e.clientX, e.clientY, flagMode);
+            return;
+          }
+          // Mouse or pen left button opens; right button is the context menu's job
+          if (mines && e.pointerType !== "touch" && e.button === 0 && state === "playing")
+            mineTap(e.clientX, e.clientY, false);
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
           swipe.current = null;
+          if (finger.current?.id === e.pointerId) {
+            finger.current = null;
+            clearHold();
+          }
         }}
         style={{ touchAction: "none" }}
         className="relative min-h-0 flex-1 focus:outline-none"
@@ -178,7 +273,10 @@ export function GameFrame({ def }: { def: GameDef }) {
 
               <button
                 onPointerDown={(e) => e.preventDefault()}
-                onClick={advance}
+                onClick={() => {
+                  if (state !== "paused") resetFlags();
+                  advance();
+                }}
                 className="bevel-out mt-3 inline-grid h-9 place-items-center bg-secondary px-5 text-ui font-bold coarse:h-11 text-secondary-foreground active:bevel-in"
               >
                 {state === "paused" ? "Resume" : state === "over" ? "Play again" : "Start"}
@@ -210,18 +308,6 @@ export function GameFrame({ def }: { def: GameDef }) {
             </>
           )}
 
-          {def.pad === "ud" && (
-            <>
-              <div className="flex flex-col gap-1">
-                <Key btn="up" label="↑" />
-                <Key btn="down" label="↓" />
-              </div>
-              <div className="ml-auto flex w-[104px]">
-                <Key btn="a" label="SERVE" wide />
-              </div>
-            </>
-          )}
-
           {def.pad === "lr" && (
             <>
               <Key btn="left" label="←" />
@@ -233,6 +319,17 @@ export function GameFrame({ def }: { def: GameDef }) {
           )}
 
           {def.pad === "tap" && <Key btn="a" label="FLAP" wide />}
+
+          {def.pad === "flag" && (
+            <div className="ml-auto flex w-[104px]">
+              <PadKey
+                label="FLAG"
+                wide
+                toggle={flagMode}
+                onToggle={() => setFlagMode((f) => !f)}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -242,7 +339,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           SCORE <b>{digits(score)}</b>
         </span>
         {!touch && <span className="shrink-0">HI {digits(best)}</span>}
-        <span className={def.id === "2048" ? "truncate [@media(max-width:359px)]:hidden" : "truncate"}>{hud}</span>
+        <span className={hudClass}>{hud}</span>
         {touch ? (
           /*
             Pause and restart were P and R and nothing else, and the line that
@@ -252,7 +349,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           */
           <div className="ml-auto flex shrink-0 gap-1">
             <Chip label={state === "paused" ? "Resume" : "Pause"} onPress={togglePause} />
-            <Chip label="Restart" onPress={start} />
+            <Chip label="Restart" onPress={restart} />
           </div>
         ) : (
           <span className="ml-auto hidden shrink-0 text-faint sm:inline">P pause · R restart</span>
