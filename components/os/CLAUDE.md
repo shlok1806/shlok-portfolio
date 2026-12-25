@@ -131,6 +131,16 @@ Window lifecycle:
   so whatever posts a notice does not also announce it on the desktop's
   live line (that is why a close is not announced there).
 
+The boot (`MacBoot.tsx`, `boot/`):
+
+- **The Macintosh is `public/boot/macintosh.glb`,** the one the site had before the
+  redesign. Shlok chose it over a redrawn case: relight it, never redraw it.
+- **The boot screen is the largest upright rectangle inside the model's screen,**
+  whose top and bottom are pointed; the two points are drawn as bezel, so the
+  screen reads as a rectangle. It loses its reflection on the way in and must end exactly on the live
+  desktop: after a change to the camera or the screen, compare `?boot-at=2.25`
+  with the desktop itself.
+
 Anything adapted from opensourceui.in follows
 `docs/adr/0001-vendor-opensourceui-through-the-token-layer.md` and carries the
 source header. Nothing here is observable from stdout: verify in a browser
