@@ -8,7 +8,7 @@
  */
 export function Swatch({ color }: { color: string }) {
   return (
-    <span aria-hidden className="bevel-thin block h-4 w-4 shrink-0 bg-secondary p-[2px]">
+    <span aria-hidden className="bevel-thin block h-[18px] w-[18px] shrink-0 bg-secondary p-[3px]">
       <span className="block h-full w-full" style={{ background: color }} />
     </span>
   );

@@ -10,8 +10,8 @@ describe("wallpapers", () => {
   });
 
   it("uses the photo as-is and pixelates it", () => {
-    const style = wallpaperStyle(wallpaperById("nyc"), colours);
-    expect(style.backgroundImage).toBe('url("/wallpaper-nyc.png")');
+    const style = wallpaperStyle(wallpaperById("street"), colours);
+    expect(style.backgroundImage).toBe("var(--wall)");
     expect(style.imageRendering).toBe("pixelated");
   });
 

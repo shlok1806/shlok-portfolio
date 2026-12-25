@@ -2,13 +2,6 @@
   "syncedAt": "2026-10-04T04:42:35.809Z",
   "login": "shlok1806",
   "repos": {
-    "shlok1806/greenroom": {
-      "stars": 0,
-      "forks": 0,
-      "language": "Go",
-      "description": "A machine for AI coding agents to build, run, click through, and verify their work on. macOS first.",
-      "pushedAt": "2026-10-02T16:34:45Z"
-    },
     "shlok1806/switchboard": {
       "stars": 0,
       "forks": 0,

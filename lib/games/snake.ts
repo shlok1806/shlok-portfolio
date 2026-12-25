@@ -192,8 +192,8 @@ export const SNAKE: GameDef = {
   controls: "Arrows or WASD to steer, hold Space to hurry",
   w: W,
   h: H,
-  winW: 520,
-  winH: 452,
+  winW: 560,
+  winH: 486,
   pad: "dpad",
   create: () => new SnakeGame(),
 };

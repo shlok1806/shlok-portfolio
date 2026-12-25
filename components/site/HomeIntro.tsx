@@ -20,10 +20,8 @@ export function HomeIntro() {
       <h1>
         {PROFILE.name} - {PROFILE.role}
       </h1>
-      <p>{PROFILE.bio}</p>
-      <p>
-        {PROFILE.location}. {PROFILE.status}.
-      </p>
+      <p>{PROFILE.lines.join(" ")}</p>
+      <p>{PROFILE.location}</p>
       <p>
         <a href="/resume" tabIndex={-1}>
           Plain-text resume
@@ -58,10 +56,10 @@ export function HomeIntro() {
           <li key={p.slug}>
             {p.href ? (
               <a href={p.href} tabIndex={-1} rel="noopener noreferrer">
-                {p.name.replace("/", "")}
+                {p.name}
               </a>
             ) : (
-              p.name.replace("/", "")
+              p.name
             )}{" "}
             - {p.tagline}
           </li>

@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBackDismiss } from "@/hooks/useBackDismiss";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import { useRemix } from "@/hooks/useRemix";
+import { usePresets, useRemix } from "@/hooks/useRemix";
 import { useSafeArea } from "@/hooks/useSafeArea";
 import { useSpeaker } from "@/hooks/useSpeaker";
 import {
   SMALL_W,
+  desktopArea,
   useWindowManager,
   type OpenOptions,
   type Transition,
@@ -17,18 +18,18 @@ import { zoom, type Rect } from "@/lib/os/zoom";
 import { prefersReducedMotion } from "@/hooks/useReducedMotion";
 import { armAudio, playSfx } from "@/lib/sfx";
 import { APPS, DESKTOP_APPS, MENU_APPS, appById } from "@/lib/os/registry";
-import { LINKS, PROFILE, PROJECTS } from "@/lib/content";
+import { LINKS, PROJECTS } from "@/lib/content";
 import { GAMES } from "@/lib/games/registry";
-import { PRESETS } from "@/lib/theme/presets";
 import { notify } from "@/lib/os/notify";
 import { NO_REACH, cornerReach } from "@/lib/os/cornerReach";
+import { freeSpot } from "@/lib/os/freeSpot";
 import { copyText } from "@/lib/os/clipboard";
 import { saveFile } from "@/lib/os/download";
 import { event } from "@/lib/analytics";
 import { spotlightItems, type CommandId, type SpotlightItem } from "@/lib/os/spotlight";
-import { WALLPAPERS, defaultWallpaperFor, wallpaperById, wallpaperStyle } from "@/lib/os/wallpapers";
+import { WALLPAPERS, shownWallpaper, wallpaperStyle } from "@/lib/os/wallpapers";
 import { Spotlight } from "./Spotlight";
-import { NotificationTray } from "./Notifications";
+import { NOTICE_REACH, NotificationTray } from "./Notifications";
 import { MacBoot, type BootEnd } from "./MacBoot";
 import { DesktopIcon, ICON_H, ICON_PITCH, ICON_W, LABEL_LINE_H, labelLines, type IconPos } from "./DesktopIcon";
 import { RootMenu } from "./RootMenu";
@@ -42,6 +43,9 @@ import { DeskPals, PAL_REACH } from "./DeskPals";
 
 const EMAIL = LINKS.find((l) => l.label === "email")?.value ?? "";
 
+/** The tallest title bar, a finger's: --title-h in app/globals.css, and the frame */
+const TITLE_H = 52;
+
 interface RootMenuPos {
   x: number;
   y: number;
@@ -49,7 +53,7 @@ interface RootMenuPos {
 
 export function Desktop() {
   /*
-   * boot: the desktop is running under the Macintosh overlay, inert;
+   * boot: the desktop is running under the boot overlay, inert;
    * on: the boot was cut short and the tube warms up over it; up: running
    */
   const [phase, setPhase] = useState<"boot" | "on" | "up">("boot");
@@ -231,9 +235,10 @@ export function Desktop() {
     return () => ro.disconnect();
   }, [booted, touch]);
 
-  const { preset, mounted, select, soundOn, toggleSound } = useRemix();
+  const { preset, night, mounted, select, soundOn, toggleSound } = useRemix();
+  const presets = usePresets();
   const { audible, silence } = useSpeaker(soundOn, toggleSound);
-  const wallpaper = wallpaperId ? wallpaperById(wallpaperId) : defaultWallpaperFor(preset.id);
+  const wallpaper = shownWallpaper(wallpaperId, preset.id);
 
   /*
    * The generated backdrops are built by string-concatenating an SVG - the
@@ -253,35 +258,23 @@ export function Desktop() {
 
   /*
    * Generated backdrops know their own contrast, so labels can follow the theme.
-   * A photo does not, so over one we fall back to white with a hard shadow -
-   * legible over both the sun and the buildings.
+   * A photo does not, so over one a label gets a dark plate, which reads over
+   * the sun and the buildings alike; box-decoration-break gives a wrapped line
+   * its own.
    */
-  const labelStyle: React.CSSProperties = wallpaper.src || wallpaper.animated
-    ? {
-        /*
-         * Over a photograph the label gets a plate, not just a shadow.
-         *
-         * Manhattanhenge is bright orange pixel art, and white-with-a-drop-
-         * shadow on top of it was legible over the buildings and marginal over
-         * the sun - the two icons that happened to land on the bright band were
-         * the two nobody could read. A shadow can only darken the pixel it sits
-         * on; a plate darkens the whole run of text regardless of what is
-         * underneath. It hugs the text rather than filling the 104px cell, so
-         * the desktop still reads as icons on a photo rather than as a column
-         * of grey bars, and box-decoration-break gives a wrapped second line
-         * its own plate instead of one box behind both.
-         */
-        color: "#ffffff",
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-        boxDecorationBreak: "clone",
-        WebkitBoxDecorationBreak: "clone",
-        padding: "1px 4px",
-        textShadow: "0 1px 2px rgba(0,0,0,0.9)",
-      }
-    : {
-        color: "hsl(var(--on-desktop))",
-        textShadow: "1px 1px 0 hsl(var(--on-desktop-shadow) / 0.55)",
-      };
+  const labelStyle: React.CSSProperties =
+    wallpaper.css || wallpaper.animated
+      ? {
+          color: "#ffffff",
+          backgroundColor: "hsl(var(--plate))",
+          boxDecorationBreak: "clone",
+          WebkitBoxDecorationBreak: "clone",
+        }
+      : {
+          color: "hsl(var(--on-desktop))",
+          textShadow: "1px 1px 0 hsl(var(--on-desktop-shadow) / 0.55)",
+        };
+
   /*
    * Where the last press landed. A window opened from an icon, a menu row, a
    * panel button or a prompt zooms out of that spot, which is how twm drew it
@@ -359,7 +352,7 @@ export function Desktop() {
     switch (t.type) {
       case "open": {
         playSfx("open");
-        setAnnouncement(`opened ${t.appId}`);
+        setAnnouncement(`opened ${appById(t.appId)?.title}`);
         holdUntil(t.id, zoom(originRef.current ?? iconAnchor(t.appId), t.to));
         return;
       }
@@ -403,7 +396,7 @@ export function Desktop() {
    * copy, by the same arrangement as the panel: CSS decides, this measures.
    */
   const safe = useSafeArea();
-  const wm = useWindowManager(panelH, onTransition, safe);
+  const wm = useWindowManager(panelH, onTransition, safe, night);
   const { open: wmOpen, windows, focusedId, PANEL_H } = wm;
 
   /*
@@ -450,6 +443,25 @@ export function Desktop() {
 
 
   /*
+   * A phone has no room for icons beside a window, so there they are what is
+   * left when none is up. The card of the first screen leaves a part of the
+   * photo free, and app/globals.css moves the sun or the Earth into it.
+   */
+  const small = viewport !== null && viewport.w < SMALL_W;
+  const up = windows.filter((w) => !w.minimized);
+  /** the window in front has its title bar at the foot of the screen, where a notice would lie */
+  const front = up.reduce<WindowState | null>((a, w) => (!a || w.z > a.z ? w : a), null);
+  const titleLow = !!front && !!viewport && front.y + TITLE_H > viewport.h - PANEL_H - NOTICE_REACH;
+  const card = small ? up.find((w) => w.card && !w.maximized) : undefined;
+
+  /** Columns of icons: a phone gets two short ones rather than one that runs the full height */
+  const columns = useMemo(() => {
+    if (!viewport) return 1;
+    const tall = DESKTOP_APPS.length * ICON_PITCH + (labelExtra ?? []).reduce((a, b) => a + b, 0);
+    return Math.max(viewport.w < SMALL_W ? 2 : 1, Math.ceil(tall / (viewport.h - PANEL_H - safe.top - 12)));
+  }, [viewport, labelExtra, PANEL_H, safe]);
+
+  /*
    * Where an icon actually goes.
    *
    * The saved position is the visitor's intent and is left alone; what gets
@@ -469,19 +481,12 @@ export function Desktop() {
        * many columns are needed first and then dividing the icons evenly
        * between them gives 5 and 5 instead of 9 and 1.
        */
-      const fit = viewport
-        ? Math.max(1, Math.floor((viewport.h - PANEL_H - safe.top - 12) / ICON_PITCH))
-        : 6;
-      // A phone gets two short columns rather than one that runs the full height
-      const columns = Math.max(
-        viewport && viewport.w < SMALL_W ? 2 : 1,
-        Math.ceil(DESKTOP_APPS.length / fit),
-      );
       const perColumn = Math.ceil(DESKTOP_APPS.length / columns);
-      // Each icon above this one in its column, plus whatever extra lines its label wraps onto
+      // A row is as tall as its tallest label, so the rows of all columns line up
       let y = safe.top + 12;
-      for (let j = i - (i % perColumn); j < i; j++) {
-        y += ICON_PITCH + (labelExtra?.[j] ?? 0);
+      for (let row = 0; row < i % perColumn; row++) {
+        const extra = (labelExtra ?? []).filter((_, j) => j % perColumn === row);
+        y += ICON_PITCH + Math.max(0, ...extra);
       }
       const fallback = {
         x: safe.left + 12 + Math.floor(i / perColumn) * (ICON_W + 8),
@@ -495,8 +500,19 @@ export function Desktop() {
         y: Math.max(safe.top, Math.min(pos.y, Math.max(safe.top, viewport.h - PANEL_H - ICON_H))),
       };
     },
-    [iconPos, viewport, PANEL_H, safe, labelExtra],
+    [iconPos, viewport, PANEL_H, safe, labelExtra, columns],
   );
+
+  // Through a ref, so opening a window does not give `open` a new identity
+  const shownRef = useRef<WindowState[]>([]);
+  shownRef.current = windows;
+  const panelRef = useRef(PANEL_H);
+  panelRef.current = PANEL_H;
+  const safeRef = useRef(safe);
+  safeRef.current = safe;
+  /** Where the icons end; a window looks for a free spot to the right of them */
+  const iconsEndRef = useRef(0);
+  iconsEndRef.current = safe.left + 12 + columns * (ICON_W + 8);
 
   /*
    * Every window on the desktop is asked for through here, so this is where
@@ -505,7 +521,8 @@ export function Desktop() {
   const open = useCallback(
     (opts: OpenOptions) => {
       event("open", { app: opts.appId, ...(opts.arg ? { arg: opts.arg } : {}) });
-      return wmOpen(opts);
+      const taken = shownRef.current.filter((w) => !w.minimized);
+      return wmOpen({ ...opts, at: freeSpot(opts, taken, desktopArea(panelRef.current, safeRef.current), iconsEndRef.current) });
     },
     [wmOpen],
   );
@@ -524,7 +541,7 @@ export function Desktop() {
         return;
       }
       playSfx("launch");
-      open({ appId: app.id, title: app.title, w: app.w, h: app.h });
+      open({ appId: app.id, title: app.title, w: app.w, h: app.h, card: app.card });
     },
     [open],
   );
@@ -544,11 +561,11 @@ export function Desktop() {
         projects: PROJECTS,
         games: GAMES,
         wallpapers: WALLPAPERS,
-        presets: PRESETS,
+        presets,
         email: EMAIL,
         desk: { windows: windows.length, visible, audible },
       }),
-    [windows.length, visible, audible],
+    [windows.length, visible, audible, presets],
   );
 
   const { closeMany, minimize: minimizeWindow } = wm;
@@ -556,7 +573,7 @@ export function Desktop() {
     (id: CommandId) => {
       switch (id) {
         case "copy-email":
-          // What the copy button on contact.txt does, plus a notice, since the dialog that ran it is gone
+          // What the copy button in Contact does, plus a notice, since the dialog that ran it is gone
           void copyText(EMAIL).then((ok) => {
             if (!ok) {
               notify("warn", "The clipboard said no", EMAIL);
@@ -567,7 +584,7 @@ export function Desktop() {
           });
           return;
         case "printable-resume":
-          // The same full navigation as the "text version" link on resume.txt
+          // The same full navigation as the "text version" link in Resume
           window.location.assign("/resume");
           return;
         case "close-all":
@@ -626,8 +643,8 @@ export function Desktop() {
 
   /*
    * What the machine shows when you log in: a shell, with whoami already run.
-   * The same on a phone, where it fills the screen - a grid of icons with no
-   * name on it is a worse first screen than a card you can close.
+   * The same on a phone, where it is a card over the photo - a grid of icons
+   * with no name on it is a worse first screen than a card you can close.
    *
    * It opens under the boot rather than after it, so the screen the camera
    * flies into already has it.
@@ -716,8 +733,10 @@ export function Desktop() {
    * Alt+Tab cycles and moves keyboard focus with it. Escape dismisses the root
    * menu if it is up; otherwise it closes the focused window - unless a menu
    * or something inside the window already used it. Ctrl+Z takes the last
-   * close back, except while typing, where it belongs to the field. `?` opens
-   * the shortcuts list, except while typing, where it is just a character.
+   * close back, except in a field with text, where it belongs to the field. An
+   * empty one lets it through: Undo returns the shell with focus in its prompt,
+   * and the next Ctrl+Z is for the window closed before it. `?` opens the
+   * shortcuts list, except while typing, where it is just a character.
    * The list itself is lib/os/shortcuts.ts; keep the two in step.
    */
   const rootMenuRef = useRef(rootMenu);
@@ -728,6 +747,7 @@ export function Desktop() {
     if (!booted) return;
     const typing = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const hasText = (t: EventTarget | null) => typing(t) && !(t instanceof HTMLInputElement && t.value === "");
     const onKey = (e: KeyboardEvent) => {
       // A chord, so it works from inside the shell too
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
@@ -735,7 +755,7 @@ export function Desktop() {
         setSpotlight((v) => !v);
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z" && !typing(e.target)) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z" && !hasText(e.target)) {
         if (wm.undoClose()) e.preventDefault();
         return;
       }
@@ -859,7 +879,8 @@ export function Desktop() {
           setRootMenu({ x: e.clientX, y: e.clientY });
         }}
         // Otherwise iOS answers the long press with its own selection callout
-        style={{ ...backdrop, WebkitTouchCallout: "none" }}
+        data-card={card ? "" : undefined}
+        style={{ ...backdrop, WebkitTouchCallout: "none", ...(card && { "--card-h": `${card.h}px` }) }}
       >
         {wallpaper.animated && (
           <PlasmaWallpaper bg={preset.swatch.bg} ink={preset.swatch.primary} light={preset.desktopLight} />
@@ -869,7 +890,7 @@ export function Desktop() {
         {/* Placed only once the viewport and label sizes are known: hydration keeps
             whatever position the server drew, which was a guess */}
         <ul onKeyDown={onIconKeys}>
-          {viewport && labelExtra && DESKTOP_APPS.map((app, i) => (
+          {viewport && labelExtra && !(small && up.length > 0) && DESKTOP_APPS.map((app, i) => (
             <DesktopIcon
               key={app.id}
               id={app.id}
@@ -890,15 +911,6 @@ export function Desktop() {
           ))}
         </ul>
 
-        {/* Machine label, bottom right of the root window */}
-        <p
-          aria-hidden
-          className="pointer-events-none absolute right-[calc(var(--safe-right)+16px)] font-[family-name:var(--font-ui)] text-[11px] leading-relaxed"
-          style={{ bottom: PANEL_H + 12, ...labelStyle, opacity: 0.85 }}
-        >
-          {PROFILE.name}
-        </p>
-
         {/* Root menu, the twm way */}
         {rootMenu && (
           <RootMenu
@@ -907,6 +919,7 @@ export function Desktop() {
             panelHeight={PANEL_H}
             touch={touch}
             currentWallpaper={wallpaper.id}
+            presets={presets}
             currentPreset={mounted ? preset.id : null}
             onLaunch={launch}
             onChooseWallpaper={chooseWallpaper}
@@ -925,7 +938,7 @@ export function Desktop() {
           />
         )}
 
-        <NotificationTray touch={touch} />
+        <NotificationTray touch={touch} high={titleLow} />
 
         {/* Windows, including closed ones still waiting on their Undo */}
         {wm.mounted.map((win) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +13,10 @@ import { MENU_APPS, appById } from "@/lib/os/registry";
 import { PixelIcon } from "@/lib/os/icons";
 import { playSfx } from "@/lib/sfx";
 import { WALLPAPERS } from "@/lib/os/wallpapers";
-import { PRESETS, type Preset } from "@/lib/theme/presets";
+import type { Preset } from "@/lib/theme/presets";
 import { appShortcut, ariaShortcut, shortcutFor } from "@/lib/os/shortcuts";
 import { useApplePlatform } from "@/hooks/useApplePlatform";
+import { usePresets } from "@/hooks/useRemix";
 import { useSpeaker } from "@/hooks/useSpeaker";
 import type { WindowState } from "@/hooks/useWindowManager";
 import { KeyHint } from "./KeyHint";
@@ -26,20 +27,11 @@ import { Weather } from "./applets/Weather";
 import { Tray } from "./applets/Tray";
 
 /**
- * The bar itself, not counting whatever the phone reserves below it.
- *
- * 30px is the Motif proportion and it is right for a mouse. A finger needs the
- * 44pt Apple asks for, and since every control in here is a full-height child,
- * raising the bar raises all of them at once.
+ * The bar itself, not counting whatever the phone reserves below it: --bar-h
+ * in app/globals.css, as a first guess until the desktop has measured it.
  */
-export const PANEL_CHROME_H = 30;
-/*
- * 52 rather than 44, because the bar is not all bar: 2px of it is the bevel
- * along the top edge, and the buttons inside sit on a 3px margin top and bottom
- * the way a Motif taskbar's do. 52 less those 8 is exactly the 44 the buttons
- * themselves need, with the inset left intact.
- */
-export const PANEL_CHROME_H_TOUCH = 52;
+export const PANEL_CHROME_H = 52;
+export const PANEL_CHROME_H_TOUCH = 60;
 
 interface Props {
   windows: WindowState[];
@@ -81,6 +73,7 @@ export function Panel({
 }: Props) {
   const { audible, silence: onSilence } = useSpeaker(soundOn, onToggleSound);
   const apple = useApplePlatform();
+  const presets = usePresets();
   const spotlight = shortcutFor("spotlight");
   /*
    * Spotlight opens once the menu has finished closing, not as the row is
@@ -90,14 +83,17 @@ export function Panel({
    */
   const toSpotlight = useRef(false);
 
+  // With more windows than the bar has room for, the key of the one in front is in sight
+  useEffect(() => {
+    if (focusedId) document.querySelector(`[data-win-id="${focusedId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [focusedId]);
+
   /*
-   * A menu row is 23px tall, which is right under a mouse and is half of what a
-   * thumb needs. min-h rather than more padding so the text stays where the
-   * Motif proportions put it and only the target around it grows.
+   * min-h rather than more padding, so every row is one height whatever is in
+   * it, and a finger's is a whole target.
    */
-  const item = `gap-3 rounded-none leading-none focus:bg-primary focus:text-primary-foreground ${
-    touch ? "min-h-11 px-3 py-2" : "px-2 py-[5px]"
-  }`;
+  const item = `row gap-3 px-3 py-0 focus:bg-primary focus:text-primary-foreground ${touch ? "min-h-11" : "min-h-[34px]"}`;
+  const heading = "px-3 pb-1 pt-2 text-note text-faint";
   const tickOpen = (open: boolean) => {
     onMenuOpenChange?.(open);
     if (open) playSfx("tick");
@@ -107,7 +103,7 @@ export function Panel({
   return (
     <div
       ref={barRef}
-      // where DeskPals lounge and perch
+      // the pals live on this bar: app/globals.css puts their layer just above it
       data-pal-perch
       /*
        * The bar keeps its full height and grows downwards into the strip the
@@ -119,8 +115,11 @@ export function Panel({
        * The sides work the same way in landscape: the bevel runs edge to edge
        * and the controls are padded out from under the notch and the corners.
        */
-      className="bevel-out absolute inset-x-0 bottom-0 z-[80] flex h-[calc(30px+var(--safe-bottom))] select-none items-stretch border-b-0 border-l-0 border-r-0 bg-secondary pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] font-[family-name:var(--font-ui)] text-[13px] coarse:h-[calc(52px+var(--safe-bottom))]"
+      className="bar absolute inset-x-0 bottom-0 z-[80] flex h-[calc(var(--bar-h)+var(--safe-bottom))] select-none items-center gap-2 bg-secondary pb-[var(--safe-bottom)] pl-[calc(var(--safe-left)+8px)] pr-[calc(var(--safe-right)+8px)] text-ui text-secondary-foreground"
     >
+      {/* Where the pals stand (DeskPals.tsx): over the bar's dark edge of 2px and the light line of 2px round their feet */}
+      <div aria-hidden data-pal-ledge className="pointer-events-none absolute inset-x-0 -top-1.5 h-1" />
+
       {/* Applications menu. Radix supplies roving focus and escape handling;
           the twm look is all ours. */}
       <DropdownMenu onOpenChange={tickOpen}>
@@ -133,18 +132,18 @@ export function Panel({
           */}
           <button
             aria-label={touch ? "Applications" : undefined}
-            className={`flex h-full items-center gap-2 border-r-2 border-border leading-none text-accent-ink hover:bg-secondary data-[state=open]:bg-primary data-[state=open]:text-primary-foreground ${
-              touch ? "w-11 justify-center px-0" : "px-3"
+            className={`bar-key bevel-thin bg-secondary font-bold active:bevel-in data-[state=open]:bg-primary data-[state=open]:text-primary-foreground ${
+              touch ? "w-11 justify-center" : "pl-1 pr-3"
             }`}
           >
-            <span aria-hidden>≡</span>
+            <PixelIcon name="mark" size={16} />
             {!touch && "Applications"}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"
           align="start"
-          sideOffset={2}
+          sideOffset={8}
           /*
            * Not prevented: Radix puts focus back on the trigger straight after
            * this, before Spotlight has rendered, so the dialog finds it there
@@ -157,7 +156,7 @@ export function Panel({
             toSpotlight.current = false;
             onSpotlight();
           }}
-          className="bevel-out max-h-[min(70dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[200px] overflow-y-auto rounded-none bg-secondary p-0.5 font-[family-name:var(--font-ui)] text-[13px] text-secondary-foreground"
+          className="bevel-out sheet z-[85] max-h-[min(80dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[270px] overflow-y-auto bg-secondary p-1.5 font-sans text-ui text-secondary-foreground"
         >
           {/*
             The same first entry as the root menu. On a phone every window is
@@ -171,14 +170,15 @@ export function Panel({
               toSpotlight.current = true;
             }}
             aria-keyshortcuts={!touch && spotlight ? ariaShortcut(spotlight.keys, apple) : undefined}
-            className={`${item} border-b border-border`}
+            className={item}
           >
-            <span aria-hidden className="grid w-5 shrink-0 place-items-center">
+            <span aria-hidden className="grid w-8 shrink-0 place-items-center">
               <PixelIcon name="search" size={16} />
             </span>
             Spotlight...
             {!touch && spotlight && <KeyHint keys={spotlight.keys} />}
           </DropdownMenuItem>
+          <DropdownMenuSeparator className="bg-border" />
           {MENU_APPS.map((app) => {
             const key = appShortcut(app.id);
             return (
@@ -189,8 +189,7 @@ export function Panel({
                 aria-keyshortcuts={!touch && key ? ariaShortcut(key.keys, apple) : undefined}
                 className={item}
               >
-                <span aria-hidden className="grid w-5 shrink-0 place-items-center">
-                  {/* 16 is the grid 1:1; 14 lands between pixels and snaps unevenly */}
+                <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                   <PixelIcon name={app.icon} size={16} />
                 </span>
                 {app.title}
@@ -209,22 +208,22 @@ export function Panel({
           {touch && (
             <>
               <DropdownMenuSeparator className="bg-border" />
-              <DropdownMenuLabel className="px-3 py-1 text-[11px] font-normal uppercase leading-none tracking-wider text-faint">
-                PHOSPHOR
+              <DropdownMenuLabel className={heading}>
+                Theme
               </DropdownMenuLabel>
-              {PRESETS.map((p) => (
+              {presets.map((p) => (
                 <DropdownMenuItem key={p.id} onFocus={tickRow} onSelect={() => onSelectPreset(p.id)} className={item}>
                   {/* In the same slot as the app icons above, so the names line up */}
-                  <span aria-hidden className="grid w-5 shrink-0 place-items-center">
+                  <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                     <Swatch color={p.swatch.primary} />
                   </span>
                   <span className="flex-1">{p.name}</span>
-                  {mounted && p.id === preset.id && <span aria-hidden>•</span>}
+                  {mounted && p.id === preset.id && <PixelIcon name="check" size={16} />}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator className="bg-border" />
-              <DropdownMenuLabel className="px-3 py-1 text-[11px] font-normal uppercase leading-none tracking-wider text-faint">
-                BACKGROUND
+              <DropdownMenuLabel className={heading}>
+                Background
               </DropdownMenuLabel>
               {WALLPAPERS.map((w) => (
                 <DropdownMenuItem
@@ -233,16 +232,16 @@ export function Panel({
                   onSelect={() => onChooseWallpaper(w.id)}
                   className={item}
                 >
-                  <span aria-hidden className="w-5 shrink-0 text-center">
-                    {w.id === currentWallpaper ? "•" : ""}
+                  <span aria-hidden className="grid w-8 shrink-0 place-items-center">
+                    {w.id === currentWallpaper && <PixelIcon name="check" size={16} />}
                   </span>
                   {w.name}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem onSelect={onSilence} className={item}>
-                <span aria-hidden className="w-5 shrink-0 text-center">
-                  {audible ? "♪" : "♪̸"}
+                <span aria-hidden className="grid w-8 shrink-0 place-items-center">
+                  <PixelIcon name={audible ? "sound" : "mute"} size={16} />
                 </span>
                 {audible ? "Mute" : "Unmute"}
               </DropdownMenuItem>
@@ -252,76 +251,79 @@ export function Panel({
       </DropdownMenu>
 
       {/* Window list */}
-      <div className="flex min-w-0 flex-1 items-center gap-[2px] overflow-x-auto px-1">
+      <div className="flex h-full min-w-0 flex-1 snap-x items-center gap-2 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {windows.map((w) => (
           <button
             key={w.id}
             data-win-id={w.id}
             onClick={() => onSelectWindow(w.id)}
-            className={`hit-slop-y my-[3px] flex h-[calc(100%-6px)] min-w-0 shrink-0 items-center gap-1.5 text-left leading-none ${
-              touch ? "max-w-[160px] px-3" : "max-w-[190px] px-2"
-            } ${
+            aria-label={w.minimized ? `${w.title}, minimized` : w.title}
+            // On a phone a key is its icon alone, so each is whole; the window has its title at the top
+            className={`bar-key w-11 snap-start justify-center text-left sm:w-auto sm:min-w-11 sm:max-w-[230px] sm:shrink sm:justify-start sm:pl-1.5 sm:pr-3 ${
               w.id === focusedId && !w.minimized
-                ? "bevel-in bg-muted font-bold text-secondary-foreground"
-                : "bevel-thin bg-secondary text-secondary-foreground"
+                ? "bevel-in bg-muted font-bold"
+                : `bevel-thin bg-secondary ${w.minimized ? "text-muted-foreground" : ""}`
             }`}
           >
             <span aria-hidden className="shrink-0">
               <PixelIcon name={appById(w.appId)?.icon ?? "document"} size={16} />
             </span>
-            <span className="block truncate">
-              {w.minimized ? `[${w.title}]` : w.title}
-            </span>
+            <span className="hidden truncate sm:block">{w.title}</span>
           </button>
         ))}
       </div>
 
-      {!touch && <span aria-hidden className="my-[3px] w-px shrink-0 bg-border" />}
+      {/*
+        The weather leads the right-hand group. It is not there until there is
+        a reading, and from here its arrival only takes room from the empty end
+        of the window list: nothing else on the bar moves.
+      */}
+      {!touch && (
+        <>
+          <Weather />
+          <Tray />
+        </>
+      )}
+
+      <MusicWidget touch={touch} onOpen={() => onLaunch("audio")} />
 
       {/* Tube selector. On touch it lives in the Applications menu instead */}
       {!touch && (
         <DropdownMenu onOpenChange={tickOpen}>
           <DropdownMenuTrigger asChild>
             <button
-              title="Change tube"
-              className="hit-slop-y bevel-thin my-[3px] flex items-center gap-2 bg-secondary px-2.5 leading-none text-secondary-foreground data-[state=open]:bevel-in"
+              title="Change theme"
+              className="bar-key bevel-thin bg-secondary px-2.5 data-[state=open]:bevel-in"
             >
-              <span
-                aria-hidden
-                className="h-2.5 w-2.5 border border-current"
-                style={{ background: preset.swatch.primary }}
-              />
-              <span className="hidden sm:inline">{mounted ? preset.name : "TUBE"}</span>
+              <Swatch color={preset.swatch.primary} />
+              <span className="hidden lg:inline">{preset.name}</span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             side="top"
             align="end"
-            sideOffset={2}
-            className="bevel-out min-w-[210px] rounded-none bg-secondary p-0.5 font-[family-name:var(--font-ui)] text-[13px] text-secondary-foreground"
+            sideOffset={8}
+            className="bevel-out sheet z-[85] min-w-[250px] bg-secondary p-1.5 font-sans text-ui text-secondary-foreground"
           >
-            <DropdownMenuLabel className="px-2 py-1 text-[11px] font-normal uppercase leading-none tracking-wider text-faint">
-              PHOSPHOR
+            <DropdownMenuLabel className={heading}>
+              Theme
             </DropdownMenuLabel>
-            {PRESETS.map((p) => (
+            {presets.map((p) => (
               <DropdownMenuItem
                 key={p.id}
                 onFocus={tickRow}
                 onSelect={() => onSelectPreset(p.id)}
-                // min-h-6: the swatch is shorter than a pixmap and left the row a pixel under 24
-                className="min-h-6 gap-3 rounded-none px-2 py-[5px] leading-none focus:bg-primary focus:text-primary-foreground"
+                className={item}
               >
                 <Swatch color={p.swatch.primary} />
                 <span className="flex-1">{p.name}</span>
-                <span className="text-[11px] opacity-70">{p.code}</span>
-                {mounted && p.id === preset.id && <span aria-hidden>•</span>}
+                <span className="text-note opacity-80">{p.code}</span>
+                {mounted && p.id === preset.id && <PixelIcon name="check" size={16} />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-
-      <MusicWidget touch={touch} onOpen={() => onLaunch("audio")} />
 
       {/*
         The speaker and the clock also come off the bar on a phone. The speaker
@@ -330,8 +332,6 @@ export function Panel({
       */}
       {!touch && (
         <>
-          <Tray />
-          <Weather />
           <button
             onClick={() => {
               playSfx("button");
@@ -339,9 +339,9 @@ export function Panel({
             }}
             aria-pressed={audible}
             aria-label={audible ? "Mute" : "Unmute"}
-            className="hit-slop-y bevel-thin my-[3px] ml-[3px] flex items-center bg-secondary px-2.5 leading-none text-secondary-foreground active:bevel-in"
+            className="bar-key bevel-thin w-9 justify-center bg-secondary active:bevel-in"
           >
-            {audible ? "♪" : "♪̸"}
+            <PixelIcon name={audible ? "sound" : "mute"} size={16} />
           </button>
 
           <PanelClock onOpen={() => onLaunch("xclock")} />

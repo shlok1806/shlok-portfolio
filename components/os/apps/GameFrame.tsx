@@ -41,7 +41,7 @@ function PadKey({
       onPointerLeave={() => release(btn)}
       onPointerCancel={() => release(btn)}
       style={{ touchAction: "none" }}
-      className={`bevel-out grid h-11 select-none place-items-center bg-secondary text-[15px] leading-none text-secondary-foreground active:bevel-in ${
+      className={`bevel-out grid h-11 select-none place-items-center bg-secondary text-ui text-secondary-foreground active:bevel-in ${
         wide ? "flex-1" : "w-12"
       }`}
     >
@@ -50,11 +50,6 @@ function PadKey({
   );
 }
 
-/*
- * 32px drawn and slopped to a thumb's 44. The status line is the last thing in
- * the window, whose scrollport would clip slop hanging below it, so on touch the
- * line is padded out to hold the whole target.
- */
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <button
@@ -62,7 +57,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
         e.preventDefault();
         onPress();
       }}
-      className="hit-slop-y bevel-out grid h-8 select-none place-items-center bg-secondary px-3 text-[12px] leading-none text-secondary-foreground active:bevel-in"
+      className="bevel-out grid h-11 select-none place-items-center bg-secondary px-3 text-ui text-secondary-foreground active:bevel-in"
     >
       {label}
     </button>
@@ -139,33 +134,33 @@ export function GameFrame({ def }: { def: GameDef }) {
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className="bevel-out w-full max-w-[268px] bg-secondary px-4 py-3 text-center font-[family-name:var(--font-ui)] text-secondary-foreground"
+              className="bevel-out w-full max-w-[330px] bg-secondary px-5 py-4 text-center text-secondary-foreground"
             >
-              <p className="text-[17px] font-bold leading-none text-accent-ink glow">
+              <p className="text-head font-bold text-accent-ink glow">
                 {state === "idle" && def.title}
-                {state === "paused" && "paused"}
-                {state === "over" && "game over"}
+                {state === "paused" && "Paused"}
+                {state === "over" && "Game over"}
               </p>
 
               {state === "idle" && (
-                <p className="mt-2 text-[12px] leading-snug text-muted-foreground">{def.blurb}</p>
+                <p className="mt-2 text-ui text-muted-foreground">{def.blurb}</p>
               )}
 
               {state === "over" && (
-                <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
+                <p className="mt-2 text-ui text-muted-foreground">
                   You scored <b className="text-secondary-foreground">{score}</b>
                   {score >= best && score > 0 ? " - a new record." : `. Best is ${best}.`}
                 </p>
               )}
 
               {!touch && (
-                <p className="mt-2 text-[11px] leading-snug text-faint">{def.controls}</p>
+                <p className="mt-2 text-ui text-faint">{def.controls}</p>
               )}
 
               <button
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={advance}
-                className="hit-slop bevel-out mt-3 bg-secondary px-4 py-1 text-[13px] leading-none text-secondary-foreground active:bevel-in"
+                className="bevel-out mt-3 inline-grid h-9 place-items-center bg-secondary px-5 text-ui font-bold coarse:h-11 text-secondary-foreground active:bevel-in"
               >
                 {state === "paused" ? "Resume" : state === "over" ? "Play again" : "Start"}
               </button>
@@ -220,7 +215,7 @@ export function GameFrame({ def }: { def: GameDef }) {
       )}
 
       {/* Tabular throughout: the score, and the HUD beside it, change every few frames */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-1 font-[family-name:var(--font-ui)] text-[13px] tabular-nums text-muted-foreground coarse:py-1.5">
+      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-1.5 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
         <span className="shrink-0 text-secondary-foreground">
           SCORE <b>{digits(score)}</b>
         </span>

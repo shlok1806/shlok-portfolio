@@ -57,13 +57,13 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
         data-copied={copied || undefined}
         onClick={handleClick}
         className={cn(
-          "bevel-out inline-flex shrink-0 items-center gap-1.5 bg-secondary px-2 py-[2px] font-[family-name:var(--font-ui)] text-[11px] leading-none text-secondary-foreground active:bevel-in",
+          "bevel-out inline-flex shrink-0 items-center h-[30px] gap-1.5 bg-secondary px-2.5 text-ui text-secondary-foreground active:bevel-in",
           copied && "text-accent-ink",
           className,
         )}
         {...props}
       >
-        <PixelIcon name={copied ? "check" : "copy"} size={12} />
+        <PixelIcon name={copied ? "check" : "copy"} size={16} />
         {copied ? copiedLabel : label}
         <span className="sr-only" aria-live="polite">
           {copied ? copiedLabel : ""}

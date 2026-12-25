@@ -114,11 +114,8 @@ export function ClockFace({
 }
 
 /**
- * The panel's clock: a small face beside the digits. Pressing it opens xclock
- * in a window, which is the only reason it is a button. The dial is drawn
- * before the time is known so the button never changes width on mount; when
- * the face only appeared then, it pushed the whole right of the panel 26px
- * to the left.
+ * The panel's clock: the digits, as wide before the time is known as after.
+ * Pressing it opens the Clock window, which is the only reason it is a button.
  */
 export function PanelClock({ onOpen }: { onOpen: () => void }) {
   // Every ten seconds is enough for minutes; the panel face has no second hand
@@ -127,12 +124,11 @@ export function PanelClock({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      title="xclock"
-      aria-label={now ? `Clock, ${clockText(now)}. Open xclock` : "Open xclock"}
+      title="Clock"
+      aria-label={now ? `Clock, ${clockText(now)}. Open Clock` : "Open Clock"}
       data-slot="panel-clock"
-      className="hit-slop-y bevel-in my-[3px] mx-[3px] flex items-center gap-2 bg-muted px-2.5 leading-none text-secondary-foreground hover:bg-secondary"
+      className="bar-key bevel-thin bg-secondary px-3 active:bevel-in"
     >
-      <ClockFace now={now} seconds={false} className="h-[18px] w-[18px]" />
       <span suppressHydrationWarning className="tabular-nums">
         {now ? clockText(now) : "--:--"}
       </span>

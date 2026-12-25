@@ -4,8 +4,8 @@
  *
  * Deliberately not theme-tinted. Everything else on this desktop takes its
  * colour from whichever tube is running, but a school's colours are the one
- * thing on the page that is not ours to restyle - a grey-blue Block I under the
- * CDE theme would be wrong in a way a grey-blue window is not.
+ * thing on the page that is not ours to restyle - a green Block I under the
+ * console theme would be wrong in a way a green window is not.
  *
  * Drawn as rectangles on a pixel grid rather than shipped as an image so it
  * stays crisp at any size and costs no request.

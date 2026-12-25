@@ -25,13 +25,9 @@ interface Props {
 }
 
 /**
- * Spotlight, drawn as the "Run..." dialog a 1993 window manager would have
- * put up: a bevelled box near the top of the screen, a field, a list. The
- * source is a frosted floating bar; there is no frost on this desktop, and a
- * dialog with a title strip is what the windows already look like.
- *
- * It runs commands as well as opening things, and the list is sectioned the
- * way the root menu is, with the same faint caps labels.
+ * Spotlight: a sheet made like the windows, near the top of the
+ * screen, with a field and a list. It runs commands as well as opening
+ * things, and the list has the same faint headings as the menus.
  */
 export function Spotlight({ items, touch, onRun, onClose }: Props) {
   const inputId = useId();
@@ -79,7 +75,7 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
   /*
    * The list stops where the keyboard starts. iOS draws its soft keyboard over
    * the page without resizing it, so dvh does not shrink: the bottom half of a
-   * 50dvh list sat under the keys, and the last commands could only be reached
+   * 56dvh list sat under the keys, and the last commands could only be reached
    * by dismissing the keyboard first. The visual viewport is the part of the
    * page still showing; on a desktop it is the whole window and this changes
    * nothing.
@@ -146,15 +142,10 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
         aria-label="Spotlight"
         data-slot="spotlight"
         onPointerDown={(e) => e.stopPropagation()}
-        className="bevel-out absolute left-1/2 top-[max(14%,calc(var(--safe-top)+8px))] z-[87] w-[min(540px,calc(100vw-24px-var(--safe-left)-var(--safe-right)))] -translate-x-1/2 bg-secondary p-[3px] font-[family-name:var(--font-ui)] text-[13px] text-secondary-foreground"
+        className="bevel-out sheet absolute left-1/2 top-[max(12%,calc(var(--safe-top)+8px))] z-[87] w-[min(640px,calc(100vw-24px-var(--safe-left)-var(--safe-right)))] -translate-x-1/2 bg-secondary p-2 text-ui text-secondary-foreground"
       >
-        <div className="titlebar-active flex items-center gap-2 px-2 py-[3px] leading-none">
+        <div className="bevel-in flex items-center gap-3 bg-card px-2 text-card-foreground">
           <PixelIcon name="search" size={16} />
-          <span className="flex-1 font-bold">Spotlight</span>
-          <kbd className="text-[11px] opacity-80">Esc</kbd>
-        </div>
-
-        <div className="bevel-in mt-[3px] flex items-center gap-2 bg-card px-2 text-card-foreground">
           <label htmlFor={inputId} className="sr-only">
             Run a command, or search apps, projects, games, backgrounds and tubes
           </label>
@@ -175,16 +166,9 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
             aria-autocomplete="list"
             autoComplete="off"
             spellCheck={false}
-            /*
-             * Short enough for a 320px phone at 16px, where a field holds about
-             * 27 characters; the list underneath says what there is. The longer
-             * "Open anything, or run a command..." lost its end below 390px.
-             */
-            placeholder="Open or run anything..."
-            // 16px on a phone is the size below which Safari zooms the page on focus
-            className={`min-w-0 flex-1 bg-transparent py-2 font-[family-name:var(--font-mono-src)] outline-none placeholder:text-faint ${
-              touch ? "min-h-11 text-[16px]" : "text-[13px]"
-            }`}
+            // Short enough for a 320px phone; the list underneath says what there is
+            placeholder="Open or run anything"
+            className="h-12 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-faint"
           />
         </div>
 
@@ -193,12 +177,12 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
           id={listId}
           role="listbox"
           aria-label="Results"
-          className="mt-[3px] max-h-[min(50dvh,360px)] overflow-y-auto bg-secondary"
-          style={room === null ? undefined : { maxHeight: `min(50dvh, 360px, ${room}px)` }}
+          className="mt-1.5 max-h-[min(56dvh,428px)] overflow-y-auto"
+          style={room === null ? undefined : { maxHeight: `min(56dvh, 440px, ${room}px)` }}
         >
           {results.length === 0 && (
-            <p className="px-2 py-1.5 text-faint">
-              {query.trim() ? `nothing matches "${query.trim()}"` : "nothing to show"}
+            <p className="px-3 py-2 text-muted-foreground">
+              {query.trim() ? `Nothing matches "${query.trim()}"` : "Nothing to show"}
             </p>
           )}
           {sections.map((section) => (
@@ -206,7 +190,7 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
               <p
                 id={`${listId}-${section.title}`}
                 role="presentation"
-                className="px-2 pb-[3px] pt-1.5 text-[11px] uppercase leading-none tracking-wider text-faint"
+                className="px-3 pb-1 pt-2 text-note text-faint"
               >
                 {section.title}
               </p>
@@ -232,11 +216,11 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
                       if (e.pointerType === "mouse" && !isActive) setActive(i);
                     }}
                     onClick={() => run(item)}
-                    className={`flex cursor-default items-center gap-3 px-2 leading-none ${touch ? "min-h-11 py-2" : "py-[5px]"} ${
+                    className={`row flex cursor-default items-center gap-3 px-3 ${touch ? "min-h-11" : "min-h-9"} ${
                       isActive ? "bg-primary text-primary-foreground" : ""
                     }`}
                   >
-                    <span aria-hidden className="grid w-5 shrink-0 place-items-center">
+                    <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                       {item.swatch ? (
                         <Swatch color={item.swatch} />
                       ) : (
@@ -254,7 +238,7 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
                       <KeyHint keys={item.keys} />
                     ) : (
                       item.hint && (
-                        <span className={`min-w-0 shrink truncate text-[11px] ${isActive ? "opacity-80" : "text-faint"}`}>
+                        <span className={`min-w-0 shrink truncate text-note ${isActive ? "opacity-80" : "text-faint"}`}>
                           {item.hint}
                         </span>
                       )
@@ -267,7 +251,7 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
         </div>
 
         {!touch && (
-          <p className="border-t border-border px-2 pb-0.5 pt-1 text-[11px] leading-none text-faint">
+          <p className="mt-1.5 border-t border-border px-3 pb-0.5 pt-2 text-note text-faint">
             ↑↓ move · Enter run · Esc close
           </p>
         )}

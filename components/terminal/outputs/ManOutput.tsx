@@ -202,20 +202,19 @@ export const MAN_PAGES: Record<string, Page> = {
     name: "sysinfo",
     section: 1,
     synopsis: "sysinfo",
-    summary: "print machine and operator information",
+    summary: "open the About window",
     description: [
-      "Opens the sysinfo window: the machine on the left, the facts on the right.",
-      "Reports the tube in use, the resolution, uptime, and how many windows are open.",
+      "Opens About: role, school, GPA, graduation, location, status, and languages.",
     ],
-    seeAlso: ["uname", "whoami", "top"],
+    seeAlso: ["whoami", "top"],
   },
   top: {
     name: "top",
     section: 1,
     synopsis: "top",
-    summary: "display running processes",
+    summary: "open the Activity window",
     description: [
-      "Opens the process table. Current roles run hot; shipped projects idle.",
+      "Opens Activity: each current job and each project, with its dates.",
     ],
     seeAlso: ["sysinfo", "experience", "projects"],
   },
@@ -223,9 +222,9 @@ export const MAN_PAGES: Record<string, Page> = {
     name: "audio",
     section: 1,
     synopsis: "audio",
-    summary: "open the audio player",
+    summary: "open the Music window",
     description: [
-      "Opens the deck. The panel carries the same transport controls.",
+      "Opens Music. The panel carries the same transport controls.",
     ],
     seeAlso: ["sound"],
   },
@@ -237,7 +236,7 @@ const Head = ({ children }: { children: React.ReactNode }) => (
 
 export function ManOutput({ page }: { page: Page }) {
   return (
-    <div className="text-[13px] leading-relaxed">
+    <div>
       <p className="text-muted-foreground">
         {page.name.toUpperCase()}({page.section}){" ".repeat(8)}General Commands Manual
         {" ".repeat(8)}
@@ -274,7 +273,7 @@ export function ManOutput({ page }: { page: Page }) {
 export function ManIndexOutput() {
   const names = Object.keys(MAN_PAGES).sort();
   return (
-    <div className="text-[13px]">
+    <div>
       <p className="text-muted-foreground">What manual page do you want?</p>
       <p className="mt-2 text-foreground">{names.join("  ")}</p>
     </div>

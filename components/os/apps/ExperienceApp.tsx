@@ -1,79 +1,36 @@
 import { EXPERIENCE } from "@/lib/content";
-import { DocShell, DocTitle } from "./DocShell";
-
-/* A small inset lamp, lit for a role still running */
-function Led({ on }: { on: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className="bevel-in inline-block h-[9px] w-[9px] align-middle"
-      style={{ background: on ? "hsl(var(--primary))" : "hsl(var(--muted))" }}
-    />
-  );
-}
+import { DocShell, Points } from "./DocShell";
 
 /**
- * experience.log as a timeline: the period runs down a fixed column on the
- * left, and each entry hangs off it. A recruiter reads the dates first.
+ * Where I worked, newest first. Each job hangs on one line down the left, on a
+ * square that is filled while the job runs, and reads from the top: where, as
+ * what, when, and then what I did there. The date says "now", and nothing else
+ * does.
  */
 export function ExperienceApp() {
-  const total = EXPERIENCE.reduce((n, r) => n + r.bullets.length, 0);
   return (
-    <DocShell status={`experience.log  ${EXPERIENCE.length} entries, ${total} lines`}>
-      <ol className="relative">
-        {EXPERIENCE.map((role, i) => (
-          <li
-            key={`${role.org}-${role.period}`}
-            className={`relative flex gap-4 ${i > 0 ? "mt-5 border-t border-border pt-5" : ""}`}
-          >
-            {/* Period column */}
-            <div className="hidden w-[132px] shrink-0 sm:block">
-              <p className="text-faint">{role.period}</p>
-              {role.current && (
-                <p className="mt-1 flex items-center gap-1.5 text-[11px] text-accent-ink">
-                  <Led on /> ACTIVE
-                </p>
-              )}
-            </div>
+    <DocShell status={`${EXPERIENCE.length} jobs`}>
+      <ol className="py-2">
+        {EXPERIENCE.map((job) => (
+          <li key={`${job.org}-${job.period}`} className="group relative pb-10 pl-9 last:pb-6">
+            {/* The line runs from square to square, and ends at the first job */}
+            <span aria-hidden className="absolute -bottom-2 left-[7px] top-2 w-0.5 bg-border group-last:hidden" />
+            <span
+              aria-hidden
+              className={`absolute left-0 top-2 h-4 w-4 border-2 border-foreground ${job.current ? "bg-[hsl(var(--sun))]" : "bg-card"}`}
+            />
 
-            <div className="min-w-0 flex-1">
-              <DocTitle>{role.role}</DocTitle>
-              <p className="text-muted-foreground">
-                {role.org}
-                {role.location && ` · ${role.location}`}
-              </p>
-              <p className="text-faint sm:hidden">
-                {role.period}
-                {role.current && (
-                  <span className="ml-2 text-accent-ink">
-                    <Led on /> ACTIVE
-                  </span>
-                )}
-              </p>
+            <h2 className="text-head font-bold">
+              {job.org}
+              {job.current && <span className="sr-only">, current job</span>}
+            </h2>
+            <p className="mt-1 text-page">
+              {job.role}
+              {job.location && <span className="text-muted-foreground">, {job.location}</span>}
+            </p>
+            <p className="text-ui font-bold text-accent-ink">{job.period}</p>
 
-              {/* Skipped outright when empty - the margins would leave a hole */}
-              {role.metrics.length > 0 && (
-                <div className="my-3 flex flex-wrap gap-x-8 gap-y-2">
-                  {role.metrics.map((m) => (
-                    <span key={m.label} className="whitespace-nowrap">
-                      <span className="font-[family-name:var(--font-ui)] text-[22px] text-accent-ink glow">
-                        {m.value}
-                      </span>
-                      <span className="ml-2 text-faint">{m.label}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <ul className={`space-y-2 ${role.metrics.length ? "" : "mt-2"}`}>
-                {role.bullets.map((b, bi) => (
-                  <li key={bi} className="flex gap-2">
-                    <span aria-hidden className="shrink-0 text-faint">*</span>
-                    <span className="text-foreground">{b}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Points lines={job.bullets} />
           </li>
         ))}
       </ol>

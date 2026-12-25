@@ -39,7 +39,7 @@ export function MusicApp() {
 
   // A 26px playlist row is a comfortable line and a poor target; a thumb gets 44
   const rowPad = touch ? "py-3" : "py-[3px]";
-  const transport = touch ? "min-h-11 min-w-11 py-2" : "py-1";
+  const transport = touch ? "h-11 min-w-11" : "h-8";
   /*
    * A native slider is 16px tall, under the 24px minimum for a mouse. Taller,
    * the track stays a thin line drawn through the middle; the negative margin
@@ -50,9 +50,7 @@ export function MusicApp() {
   return (
     <DocShell
       status={
-        empty
-          ? "audio  ·  no tracks installed"
-          : `audio  ·  track ${index + 1}/${TRACKS.length}  ·  ${clock(position)} / ${clock(duration)}`
+        empty ? "Music" : `Track ${index + 1} of ${TRACKS.length}`
       }
     >
       {/*
@@ -64,7 +62,6 @@ export function MusicApp() {
         <Turntable
           size={touch ? 96 : 126}
           playing={playing}
-          label={preset.code}
           className="shrink-0 self-start"
         />
 
@@ -74,11 +71,11 @@ export function MusicApp() {
             than overwriting it: a title that flickers to "loading..." on every
             skip is unreadable exactly when someone is trying to read it.
           */}
-          <p className="truncate font-[family-name:var(--font-ui)] text-[19px] leading-none text-accent-ink glow">
-            {track ? track.title : "no media"}
+          <p className="truncate text-lead font-bold text-accent-ink glow">
+            {track ? track.title : "No music"}
           </p>
           <p
-            className={`mt-1 truncate text-[12px] ${error ? "text-accent-ink" : "text-muted-foreground"}`}
+            className={`mt-1 truncate text-ui ${error ? "text-accent-ink" : "text-muted-foreground"}`}
           >
             {/* Short, because this column is narrow next to the deck and the
                 empty state is spelled out in full below */}
@@ -105,7 +102,7 @@ export function MusicApp() {
           onClick={() => prev()}
           disabled={empty}
           aria-label="Previous track"
-          className={`bevel-out bg-secondary px-3 font-[family-name:var(--font-ui)] text-[15px] leading-none text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
+          className={`bevel-out bg-secondary px-3 text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
         >
           <PixelIcon name="prev" size={16} />
         </button>
@@ -113,7 +110,7 @@ export function MusicApp() {
           onClick={() => toggle()}
           disabled={empty}
           aria-label={playing ? "Pause" : "Play"}
-          className={`bevel-out bg-secondary px-4 font-[family-name:var(--font-ui)] text-[15px] leading-none text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
+          className={`bevel-out bg-secondary px-4 text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
         >
           <PixelIcon name={playing ? "pause" : "play"} size={16} />
         </button>
@@ -121,7 +118,7 @@ export function MusicApp() {
           onClick={() => stop()}
           disabled={empty || (!playing && position === 0)}
           aria-label="Stop"
-          className={`bevel-out bg-secondary px-3 font-[family-name:var(--font-ui)] text-[15px] leading-none text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
+          className={`bevel-out bg-secondary px-3 text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
         >
           <PixelIcon name="stop" size={16} />
         </button>
@@ -129,12 +126,12 @@ export function MusicApp() {
           onClick={() => next()}
           disabled={empty}
           aria-label="Next track"
-          className={`bevel-out bg-secondary px-3 font-[family-name:var(--font-ui)] text-[15px] leading-none text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
+          className={`bevel-out bg-secondary px-3 text-secondary-foreground active:bevel-in disabled:opacity-40 ${transport}`}
         >
           <PixelIcon name="next" size={16} />
         </button>
 
-        <label className="ml-auto flex items-center gap-2 font-[family-name:var(--font-ui)] text-[13px] text-muted-foreground">
+        <label className="ml-auto flex items-center gap-2 text-ui text-muted-foreground">
           vol
           <input
             type="range"
@@ -143,7 +140,7 @@ export function MusicApp() {
             max={100}
             value={Math.round(volume * 100)}
             onChange={(e) => setVolume(Number(e.target.value) / 100)}
-            className={`w-[104px] accent-[hsl(var(--primary))] ${slider}`}
+            className={`w-[104px] ${slider}`}
           />
         </label>
       </div>
@@ -159,7 +156,7 @@ export function MusicApp() {
           value={Math.floor(position)}
           disabled={!duration}
           onChange={(e) => seek(Number(e.target.value))}
-          className={`w-full accent-[hsl(var(--primary))] disabled:opacity-40 ${slider}`}
+          className={`w-full disabled:opacity-40 ${slider}`}
         />
       </label>
 
@@ -210,7 +207,7 @@ export function MusicApp() {
         a source comment.
       */}
       {TRACKS.some((t) => t.license) && (
-        <div className="mt-4 border-t border-border pt-3 text-[12px]">
+        <div className="mt-4 border-t border-border pt-3 text-ui">
           <p className="mb-1 text-faint">CREDITS</p>
           <ul className="space-y-1">
             {TRACKS.filter((t) => t.license).map((t) => (

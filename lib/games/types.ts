@@ -21,8 +21,7 @@ export interface GameInput {
  *
  * The whole arcade draws in four tones, the way a DMG Game Boy did. The hue
  * comes from the theme, so the same games read as a green LCD on the console
- * theme, a grey one under twm, and a blue one on Motif - without any game
- * knowing that themes exist.
+ * theme and a grey one under twm, without any game knowing that themes exist.
  */
 export interface Palette {
   /** lightest (the lit screen) to darkest (the ink) */

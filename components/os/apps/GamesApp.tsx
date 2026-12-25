@@ -13,7 +13,7 @@ import { GameThumb } from "./GameThumb";
 const digits = (n: number) => String(Math.max(0, Math.floor(n))).padStart(5, "0");
 
 /**
- * /usr/games as a row of cabinets. Scores are read after mount - localStorage
+ * The games as a row of cabinets. Scores are read after mount - localStorage
  * is not available while the page is rendered on the server - and a
  * subscription keeps them honest while a game is running next door.
  */
@@ -37,8 +37,8 @@ export function GamesApp({ open }: AppProps) {
   );
 
   return (
-    <DocShell status={`/usr/games  ${GAMES.length} items`}>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+    <DocShell status={`${GAMES.length} games`}>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         {GAMES.map((game) => (
           <li key={game.id} className="h-full">
             <button
@@ -52,11 +52,11 @@ export function GamesApp({ open }: AppProps) {
               <span className="bevel-in m-[3px] mb-0 block aspect-[4/3] w-[calc(100%-6px)] overflow-hidden bg-card">
                 <GameThumb def={game} className="h-full w-full object-contain" />
               </span>
-              <span className="flex w-full items-baseline justify-between px-2 pb-1.5 pt-1.5">
-                <span className="font-[family-name:var(--font-ui)] text-[13px] font-bold">{game.title}</span>
-                <span className="text-[11px] tabular-nums text-faint">HI {digits(best[game.id] ?? 0)}</span>
+              <span className="flex w-full items-baseline justify-between gap-2 px-3 pb-1 pt-2">
+                <span className="text-read font-bold">{game.title}</span>
+                <span className="text-ui tabular-nums text-faint">Best {digits(best[game.id] ?? 0)}</span>
               </span>
-              <span className="px-2 pb-2 text-[11px] leading-snug text-muted-foreground">{game.blurb}</span>
+              <span className="px-3 pb-3 text-ui text-muted-foreground">{game.blurb}</span>
             </button>
           </li>
         ))}

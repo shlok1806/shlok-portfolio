@@ -1,19 +1,23 @@
 # components/os
 
-The desktop. Four rules that are not visible from the code and get broken
+The desktop. Five rules that are not visible from the code and get broken
 otherwise:
 
 - **An app exists only through `lib/os/registry.tsx`.** Adding an entry to
   `APPS` is what puts it on the desktop and in the menu; nothing else renders a
   window. Apps receive `AppProps` (`arg`, `open`, `close`) and nothing more.
 - **Tokens only.** No `neutral-*`, `zinc-*`, `white`, `black`, hex or `dark:`
-  in classNames. Everything user-facing has to survive all four presets, and
+  in classNames. Everything user-facing has to survive all three presets, and
   only the semantic colours in `tailwind.config.ts` do.
-- **Bevels, not glass.** Chrome is `bevel-out` / `bevel-in` / `bevel-thin`.
-  No `shadow-*`, no `backdrop-blur`, no `rounded-*` except `rounded-lg`, which
-  is `var(--radius)`.
-- **Icons are pixmaps.** Add a 16x16 entry to `lib/os/icons.tsx`; never add
-  an icon package. The file's docblock says why.
+- **Chrome is `bevel-out` / `bevel-in` / `bevel-thin`,** and the tokens decide
+  what that is: with a dark outline in the look of the photos, without one in the two
+  older themes. Edges are square and shadows hard: no `shadow-*`, no `rounded-*`, no
+  `backdrop-blur`.
+- **An icon is a drawing in code,** one for all themes: an object of 32x32 in
+  `lib/os/objects.ts`, painted with the `--icon-*` tokens, or a sign of 8x8 in `SIGNS` (`lib/os/icons.tsx`). Show it
+  at a whole multiple of its grid. Never add an icon package.
+- **A text size is a step** (`text-note` to `text-name`, `docs/design.md`).
+  Nothing is under 15px. What does not fit gets more room.
 
 Three more that keep the desktop usable on every device:
 
@@ -72,12 +76,25 @@ Menus, hints and commands:
 
 Window lifecycle:
 
+- **`lib/os/freeSpot.ts` places a new window:** in a spot of its own, else inside
+  the window in front when it is small enough, else over the whole of what is
+  under it, so it can be larger than its size in `APPS`.
+- **On a phone a window fills the screen, unless its app has a `card`:** then it is
+  a card of at most that height over the photo. Only the terminal has one.
+- **A window has one name,** its `title` in `APPS`: icon, title bar, menu, bar, search,
+  notices and its foot. The foot says that name or a plain count. File names belong
+  to the terminal (`ls`, `cat`), and ids such as `sysinfo` and `top` stay as commands.
+- **A document is a `DocShell`.** `hooks/useWholeLines.ts` measures its `data-page`,
+  and the terminal's, so that no line is cut in half when the window opens.
+  A button over 44 px is a card, and the strip never covers one. What was done, a line each, is `Points`; Experience is the model for the rest.
+- **The zoom outline moves by transforms only** (`ZoomOutline.tsx`). A box that
+  changes its left, top, width or height counts as a layout shift.
 - **Closing parks a window; it is not unmounted.** `close()` hides it
   (display:none, inert, aria-hidden), drops it from `wm.windows` and posts a
   "Closed x" notice with Undo. It only unmounts when that notice lapses
   (expires, is dismissed, or is pushed out by newer ones). Closing several
   at once goes through `closeMany`, which puts them all behind one notice:
-  the tray holds four, and one notice each threw the oldest windows away. So: count visible
+  the queue holds four, and one notice each threw the oldest windows away. So: count visible
   windows from `wm.windows` or `[data-window]:not([aria-hidden])`, never from
   `wm.mounted`; and an app's unmount cleanup runs seconds after the close, not
   at it. An app that does something on its own (a loop, a timer that matters)
@@ -102,7 +119,12 @@ Window lifecycle:
   by distance or speed, step back to rest, and pick up from the live
   transform when caught mid-return. A new one should use it rather than
   invent thresholds.
-- **Notices** can carry one action and an `onLapse` (`lib/os/notify.ts`). The
+- **One notice shows at a time** (`getShown` in `lib/os/notify.ts`), and an older
+  one never comes back. The queue still keeps up to four, out of sight, because
+  each holds its closed windows for Ctrl+Z. It lies at the lower right above the
+  bar, or at the top while the front window's title bar is down there
+  (`titleLow` in `Desktop.tsx`), so it never covers that window's keys.
+- **Notices** can carry one action and an `onLapse`. The
   same message posted twice folds into one. Downloads go through `saveFile`
   in `lib/os/download.ts`, which is what makes a double tap save once. The
   tray reads each new notice to screen readers through its one live region,
@@ -114,10 +136,10 @@ Anything adapted from opensourceui.in follows
 source header. Nothing here is observable from stdout: verify in a browser
 with `.claude/skills/verify`.
 
-Piixpal (`piixpal` on npm) is the one exception to "tokens only": its
-creatures are pre-coloured pixel art on their own overlay, not chrome. They
-live on the panel only (`DeskPals.tsx`, `data-pal-perch`), because the
+Piixpal (`piixpal` on npm) draws the cat and the duck on its own overlay.
+`DeskPals.tsx` paints them with the `--icon-*` tokens. They live on the panel only, because the
 overlay sits above the panel at `--piix-z: 81` and would draw over any window.
 Keep new pals off windows and icons, and keep `--piix-z` below the root menu (85).
-They stand on the bar's top edge, where a window that reaches the panel ends,
+They stand on `data-pal-ledge`, a strip that `Panel.tsx` lays just over the bar's dark
+edge, so their feet are whole. That is where a window that reaches the panel ends,
 so the desktop only renders them while no window comes within `PAL_REACH`.

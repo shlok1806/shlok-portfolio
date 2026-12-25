@@ -1,28 +1,45 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, type ComponentType } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { choreograph, PLUG_AIMED, type Pose } from "@/lib/boot/choreography";
-import { pixmapPath } from "@/lib/os/icons";
 
 /*
- * "Macintosh Classic" by Charlie (creatureframe), CC-BY 3.0, via Poly Pizza.
- * The overlay credits it on screen while it plays.
+ * The console in the colors of the photos, as app/globals.css has them for the
+ * icons. A worker cannot read those. `room` is --ink, which MacBoot.tsx paints
+ * the overlay with, so the stage appears out of the same dark.
  */
-const MODEL = "/boot/macintosh.glb";
-/* The model ships as a desk set; only the machine performs */
-const PROPS = ["keyboard", "keyboard_keys", "mouse", "mousepad", "face", "face_shadow"];
-const SCREEN_MATERIAL = "M_screen_blue";
+const DAY = {
+  room: "#240e05",
+  pool: ["#6a2f10", "#3c1a09"],
+  housing: "#d8a266",
+  bezel: "#2e1006",
+  metal: "#e3bd8c",
+  lampOff: "#6b2a0c",
+  lamp: "#fbb00f",
+  rim: "#ff9a4a",
+  sky: "#fbb00f",
+  street: "#f05c08",
+  tower: "#571d06",
+  sun: "#fee27a",
+};
+const NIGHT: typeof DAY = {
+  room: "#010102",
+  pool: ["#26313f", "#10151c"],
+  housing: "#5d6b7a",
+  bezel: "#0b0e13",
+  metal: "#b9c4cc",
+  lampOff: "#4a2f0c",
+  lamp: "#fbb94a",
+  rim: "#8fb4e0",
+  sky: "#1d2a3d",
+  street: "#3f5574",
+  tower: "#05070a",
+  sun: "#ffe07a",
+};
 
 const FOV = 28;
-/**
- * CSS pixels per scene pixel on the stage. The scene renders at a quarter of
- * the resolution and the browser scales it up without smoothing; the push-in
- * steps it back up to the display's own resolution.
- */
-const PIXEL = 4;
 /** The longest a frame may advance the performance, so a stall slows it rather than skipping */
 const MAX_STEP = 1 / 30;
 
@@ -35,7 +52,8 @@ const CABLE_SAMPLES = 40;
 export const CANVAS = {
   flat: true,
   shadows: true,
-  dpr: 1 / PIXEL,
+  // One pixel of the stage is two of the screen, as on the desktop it leads to
+  dpr: 0.5,
   gl: { antialias: false, powerPreference: "high-performance" as const },
   camera: { fov: FOV, near: 0.005, far: 60, position: [0, 1, 5] as [number, number, number] },
 };
@@ -43,79 +61,77 @@ export const CANVAS = {
 export interface MacSceneProps {
   /** `?boot-at`: hold the performance on this second */
   freeze: number | null;
+  /** the visitor's setting is dark */
+  night: boolean;
   /** first frame drawn: the stage is loaded */
   onReady: () => void;
+  /** the camera starts in through the glass; what is written over the stage has to go */
+  onEnter?: () => void;
   /** the camera is square on the glass and the screen fills the viewport */
   onArrive: () => void;
 }
 
-/** The glass, measured off the model: where it is, which way it faces, how big it is */
-interface Glass {
-  center: THREE.Vector3;
-  normal: THREE.Vector3;
-  up: THREE.Vector3;
-  width: number;
-  height: number;
-}
+/** The glass, in the machine's own space: it stands 1 tall on the origin and faces +z */
+const GLASS = { center: new THREE.Vector3(0, 0.585, 0.327), width: 0.98, height: 0.62 };
+const HALF_WIDTH = 0.6;
 
 /**
- * The model's screen quad, in the model's normalised space. The mesh is a few
- * triangles tilted back a little, the way the real case is; the plane that
- * carries the boot screen is laid exactly over it.
+ * The console the desktop runs on, built here from boxes and cylinders: a
+ * housing with hard edges, a dark bezel with the glass in it, and under the
+ * glass a nameplate, three lamps and a knob. The lamps come back so the scene
+ * can light them with the tube.
  */
-function measureGlass(mesh: THREE.Mesh, root: THREE.Object3D): Glass {
-  root.updateWorldMatrix(true, true);
-  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
-  const pos = mesh.geometry.getAttribute("position");
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(toRoot));
-
-  // The largest triangle is the face of the glass; its normal is the screen's
-  const index = mesh.geometry.getIndex();
-  const tri = (i: number) => (index ? index.getX(i) : i);
-  const triCount = (index ? index.count : pos.count) / 3;
-  let normal = new THREE.Vector3(0, 0, 1);
-  let best = 0;
-  const t = new THREE.Triangle();
-  for (let i = 0; i < triCount; i++) {
-    t.set(pts[tri(i * 3)], pts[tri(i * 3 + 1)], pts[tri(i * 3 + 2)]);
-    const a = t.getArea();
-    if (a > best) {
-      best = a;
-      t.getNormal(normal);
-    }
-  }
-  if (normal.z < 0) normal = normal.negate();
-
-  const right = new THREE.Vector3(1, 0, 0);
-  const up = new THREE.Vector3().crossVectors(normal, right).normalize();
-  const box = new THREE.Box3().setFromPoints(pts);
-  const center = box.getCenter(new THREE.Vector3());
-  const along = (v: THREE.Vector3, axis: THREE.Vector3) => v.clone().sub(center).dot(axis);
-  const xs = pts.map((p) => along(p, right));
-  const ys = pts.map((p) => along(p, up));
-  // Sit on the front-most face, not in the middle of the bevel
-  const front = Math.max(...pts.map((p) => along(p, normal)));
-  center.addScaledVector(normal, front + 0.0015);
-  return {
-    center,
-    normal,
-    up,
-    width: Math.max(...xs) - Math.min(...xs),
-    height: Math.max(...ys) - Math.min(...ys),
+function buildMachine(colors: typeof DAY) {
+  const housing = new THREE.MeshStandardMaterial({ color: colors.housing, roughness: 0.6 });
+  const black = new THREE.MeshStandardMaterial({ color: colors.bezel, roughness: 0.55 });
+  const steel = new THREE.MeshStandardMaterial({ color: colors.metal, roughness: 0.3, metalness: 0.35 });
+  const lamp = new THREE.MeshStandardMaterial({ color: colors.lampOff, emissive: colors.lamp, emissiveIntensity: 0 });
+  const machine = new THREE.Group();
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    machine.add(mesh);
+    return mesh;
   };
+
+  add(new THREE.BoxGeometry(HALF_WIDTH * 2, 0.94, 0.62), housing, 0, 0.53, 0);
+  add(new THREE.BoxGeometry(1.08, 0.72, 0.05), black, 0, 0.585, 0.3);
+  add(new THREE.BoxGeometry(1.02, 0.09, 0.5), black, 0, 0.045, -0.01);
+  // The case behind the tube, and the slots its heat leaves by
+  add(new THREE.BoxGeometry(0.94, 0.74, 0.34), housing, 0, 0.53, -0.42);
+  for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.012, 0.012, 0.3), black, HALF_WIDTH - 0.004, 0.72 - i * 0.035, 0.03);
+
+  const plate = canvas2d(512, 96);
+  plate.g.fillStyle = colors.bezel;
+  plate.g.fillRect(0, 0, 512, 96);
+  plate.g.fillStyle = "#ffffff";
+  plate.g.font = "700 58px sans-serif";
+  plate.g.textBaseline = "middle";
+  plate.g.fillText("ShlokOS", 28, 52);
+  const engraved = new THREE.CanvasTexture(plate.c);
+  engraved.colorSpace = THREE.SRGBColorSpace;
+  add(new THREE.BoxGeometry(0.32, 0.06, 0.012), new THREE.MeshStandardMaterial({ map: engraved, roughness: 0.6 }), -0.36, 0.145, 0.312);
+  for (const x of [0.1, 0.17, 0.24]) {
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 24), steel, x, 0.145, 0.312).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(0.014, 20, 12), lamp, x, 0.145, 0.32);
+  }
+  add(new THREE.CylinderGeometry(0.042, 0.046, 0.04, 40), black, 0.44, 0.145, 0.33).rotation.x = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.008, 0.034, 0.006), steel, 0.44, 0.162, 0.352);
+  // The power socket is low in the right side, toward the back
+  return { machine, lamp, socket: new THREE.Vector3(HALF_WIDTH - 0.004, 0.17, -0.1) };
 }
 
 /**
- * The floor is black; the only part of it anyone sees is the pool the spot
+ * The floor is dark; the only part of it anyone sees is the pool the spot
  * throws, drawn rather than lit so no light can wash the rest of it grey.
  */
-function poolOfLight(): THREE.CanvasTexture {
+function poolOfLight({ pool, room }: typeof DAY): THREE.CanvasTexture {
   const { c, g } = canvas2d(256, 256);
   const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  r.addColorStop(0, "#3b352e");
-  r.addColorStop(0.35, "#221e1a");
-  r.addColorStop(1, "#000");
+  r.addColorStop(0, pool[0]);
+  r.addColorStop(0.4, pool[1]);
+  r.addColorStop(1, room);
   g.fillStyle = r;
   g.fillRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -151,19 +167,23 @@ function mapping(glassAspect: number, viewAspect: number, zoom: number) {
   return { rx, ry, ox: (1 - rx) / 2, oy: (1 - ry) / 2 };
 }
 
-/** What the tube boots to: the site's own monitor pixmap on a Macintosh's grey */
-function bootGlyph(aspect: number) {
-  // Tall enough that the icon sits small and centred once the screen fills the viewport, as a real boot screen
-  const h = 240;
+/** What the tube shows until the desktop is ready: two towers and the sun, as in the mark on the bar */
+function bootGlyph(aspect: number, { bezel, street, sky, sun, tower }: typeof DAY) {
+  const h = 60;
   const w = Math.round(h * aspect);
   const { c, g } = canvas2d(w, h);
-  g.fillStyle = "#8f8f8f";
-  g.fillRect(0, 0, w, h);
-  const cell = 3;
-  g.translate(Math.round((w - 16 * cell) / 2), Math.round((h - 16 * cell) / 2));
-  g.scale(cell, cell);
-  g.fillStyle = "#111";
-  g.fill(new Path2D(pixmapPath("monitor")));
+  const box = (x: number, y: number, bw: number, bh: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(Math.round(w / 2) + x, y, bw, bh);
+  };
+  box(-w, 0, 2 * w, h, bezel);
+  box(-12, 18, 24, 26, street);
+  box(-12, 18, 24, 9, sky);
+  box(-4, 26, 8, 12, sun);
+  box(-5, 28, 10, 8, sun);
+  box(-3, 28, 6, 8, "#ffffff");
+  box(-12, 18, 6, 26, tower);
+  box(6, 21, 6, 23, tower);
   return c;
 }
 
@@ -192,7 +212,6 @@ function cordRoute(socket: THREE.Vector3) {
 }
 
 export interface StageProps extends MacSceneProps {
-  gltfScene: THREE.Group;
   /**
    * the live desktop, rasterised, once it is; the screen shows the boot glyph
    * until then. Only the boot worker gets one: taking it holds the main thread
@@ -203,10 +222,11 @@ export interface StageProps extends MacSceneProps {
   pixelRatio: number;
 }
 
-export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRatio }: StageProps) {
+export function Stage({ freeze, night, onReady, onEnter, onArrive, desktop, pixelRatio }: StageProps) {
   const { camera, size, setDpr } = useThree();
   const aspect = size.width / size.height;
 
+  const colors = night ? NIGHT : DAY;
   const show = useMemo(() => choreograph(), []);
 
   const rig = useRef<THREE.Group>(null);
@@ -218,50 +238,19 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
   const cableRef = useRef<THREE.Mesh>(null);
   const sparkRef = useRef<THREE.Mesh>(null);
   const sparkLight = useRef<THREE.PointLight>(null);
-  const grain = useRef(PIXEL);
   const spot = useRef<THREE.SpotLight>(null);
   const floor = useRef<THREE.Group>(null);
-  const pool = useMemo(poolOfLight, []);
+  const pool = useMemo(() => poolOfLight(colors), [colors]);
   useEffect(() => () => pool.dispose(), [pool]);
 
-  /* The machine, normalised to stand 1 tall on the origin, with the desk set put away */
-  const { model, glass, socket } = useMemo(() => {
-    const m = gltfScene.clone(true);
-    let screenMesh: THREE.Mesh | null = null;
-    m.traverse((o) => {
-      if (PROPS.includes(o.name)) o.visible = false;
-      if ((o as THREE.Mesh).isMesh) {
-        const mesh = o as THREE.Mesh;
-        mesh.castShadow = true;
-        const mat = mesh.material as THREE.MeshStandardMaterial;
-        if (mat.name === SCREEN_MATERIAL) screenMesh = mesh;
-        // Flat-shaded plastic reads best a touch rougher and not at all metallic
-        mat.metalness = 0;
-        mat.roughness = 0.85;
-      }
-    });
-    const body = m.getObjectByName("monitor_and_body")!;
-    const box = new THREE.Box3().setFromObject(body);
-    const s = 1 / (box.max.y - box.min.y);
-    m.scale.setScalar(s);
-    m.position.set(-((box.min.x + box.max.x) / 2) * s, -box.min.y * s, -((box.min.z + box.max.z) / 2) * s);
-    const holder = new THREE.Group();
-    holder.add(m);
-    const glass = measureGlass(screenMesh!, holder);
-    // The power socket: low in the right side of the case, toward the back, the way the real one sits
-    holder.updateWorldMatrix(true, true);
-    const b = new THREE.Box3().setFromObject(body);
-    const socket = new THREE.Vector3(b.max.x - 0.004, 0.17, THREE.MathUtils.lerp(b.min.z, b.max.z, 0.28));
-    return { model: holder, glass, socket };
-  }, [gltfScene]);
-
-  const glassAspect = glass.width / glass.height;
+  const { machine, lamp, socket } = useMemo(() => buildMachine(colors), [colors]);
+  const glassAspect = GLASS.width / GLASS.height;
   const glyph = useMemo(() => {
-    const tex = new THREE.CanvasTexture(bootGlyph(glassAspect));
-    tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = new THREE.CanvasTexture(bootGlyph(glassAspect, colors));
     tex.magFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
-  }, [glassAspect]);
+  }, [glassAspect, colors]);
   /*
    * The photo gets a one-pixel black frame. Mid push-in the mapping reaches
    * past the photo's edges, and clamping would smear its last row of pixels
@@ -283,18 +272,8 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
   }, [desktop]);
   useEffect(() => () => glyph.dispose(), [glyph]);
   useEffect(() => () => picture?.dispose(), [picture]);
-  
-  // The glass plane, oriented once in model space
-  useLayoutEffect(() => {
-    const g = glassRef.current;
-    if (!g) return;
-    g.position.copy(glass.center);
-    g.quaternion.setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(glass.up, glass.normal), glass.up, glass.normal),
-    );
-  }, [glass]);
 
-  const clock = useRef({ t: 0, frames: 0, arrived: false });
+  const clock = useRef({ t: 0, frames: 0, entered: false, arrived: false });
   const stage = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
   const tmp = useMemo(
     () => ({
@@ -316,7 +295,7 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
   useFrame((_, dt) => {
     const k = clock.current;
     k.frames += 1;
-    // The first frames compile shaders and upload the model; start the clock after them
+    // The first frames compile shaders; start the clock after them
     if (k.frames === 2) onReady();
     if (k.frames > 2) k.t = freeze ?? k.t + Math.min(dt, MAX_STEP);
     show.timeline.time(Math.min(k.t, show.duration));
@@ -337,6 +316,7 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
       mat.needsUpdate = true;
     }
     mat.color.setScalar(p.screen);
+    lamp.emissiveIntensity = p.screen * 1.6;
     if (picture) {
       // The mapping is in terms of the photo; step inside its one-pixel frame
       const img = picture.image as { width: number; height: number };
@@ -383,9 +363,9 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
     // The camera on the stage: round to the machine's right until the power is on, then square on
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const dist = Math.max(3.4, 2.1 / (2 * half * aspect));
-    stage.pos.set(p.x + Math.sin(p.orbit) * dist, 0.55 + dist * 0.1, p.z + Math.cos(p.orbit) * dist);
-    // looking a little past the machine toward where the cord comes in
-    stage.look.set(p.x + p.orbit * 0.45, 0.42, p.z);
+    stage.pos.set(p.x + Math.sin(p.orbit) * dist, 0.78 + dist * 0.09, p.z + Math.cos(p.orbit) * dist);
+    // Over the machine, so the upper third is free for the name, and a little toward where the cord comes in
+    stage.look.set(p.x + p.orbit * 0.45, 0.67, p.z);
 
     // The glass in the world, and the spot square in front of it that fills the viewport
     const g = glassRef.current!;
@@ -394,7 +374,7 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
     g.getWorldQuaternion(tmp.q);
     tmp.n.set(0, 0, 1).applyQuaternion(tmp.q);
     tmp.u.set(0, 1, 0).applyQuaternion(tmp.q);
-    const visH = Math.min(glass.height, glass.width / aspect);
+    const visH = Math.min(GLASS.height, GLASS.width / aspect);
     const d = visH / (2 * half);
     tmp.pos.copy(tmp.c).addScaledVector(tmp.n, d);
 
@@ -410,12 +390,11 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
     s.target.updateMatrixWorld();
     floor.current!.position.set(s.target.position.x, 0, s.target.position.z);
 
-    // Pixels resolve in whole steps as the camera goes in, and the last frame is 1:1
-    const resolve = THREE.MathUtils.smoothstep(z, 0.35, 0.97);
-    const px = Math.max(1, Math.round(THREE.MathUtils.lerp(PIXEL, 1, resolve)));
-    if (px !== grain.current) {
-      grain.current = px;
-      setDpr(px === 1 ? pixelRatio : 1 / px);
+    if (!k.entered && k.t >= show.zoomAt) {
+      k.entered = true;
+      // The last frame has to be the desktop at 1:1, at the display's own resolution
+      setDpr(pixelRatio);
+      onEnter?.();
     }
 
     if (!k.arrived && k.t >= show.duration) {
@@ -426,12 +405,12 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
 
   return (
     <>
-      <color attach="background" args={["#000"]} />
-      <ambientLight intensity={0.35} />
-      <hemisphereLight args={["#fff4e0", "#1a1410", 0.5]} />
+      <color attach="background" args={[colors.room]} />
+      <ambientLight intensity={0.45} />
+      <hemisphereLight args={["#ffffff", colors.room, 0.9]} />
       <spotLight
         ref={spot}
-        position={[1.4, 5.5, 3.2]}
+        position={[-1.8, 4.6, 4]}
         angle={0.5}
         penumbra={0.9}
         intensity={60}
@@ -441,15 +420,15 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
       />
-      {/* A cool rim from behind, so a beige box still has an edge against black */}
-      <directionalLight position={[-3, 2.5, -4]} intensity={1.1} color="#9fb8ff" />
+      {/* A rim from behind, so the housing still has an edge against the dark */}
+      <directionalLight position={[-3, 2.5, -4]} intensity={1.1} color={colors.rim} />
 
       <group ref={rig}>
         <group ref={tilt}>
           <group ref={body}>
-            <primitive object={model} />
-            <mesh ref={glassRef} renderOrder={1}>
-              <planeGeometry args={[glass.width, glass.height]} />
+            <primitive object={machine} />
+            <mesh ref={glassRef} position={GLASS.center} renderOrder={1}>
+              <planeGeometry args={[GLASS.width, GLASS.height]} />
               <meshBasicMaterial toneMapped={false} color="black" map={glyph} />
             </mesh>
             {/* The socket the cord goes into */}
@@ -505,32 +484,15 @@ export function Stage({ freeze, onReady, onArrive, gltfScene, desktop, pixelRati
   );
 }
 
-/** The model, fetched the first time the boot asks for it */
-let model: Promise<THREE.Group> | null = null;
-export function loadModel(): Promise<THREE.Group> {
-  model ??= new GLTFLoader().loadAsync(MODEL).then((g) => g.scene);
-  return model;
-}
-
 /**
  * The stage on the main thread, where the boot worker cannot run. It gets no
- * desktop photo, so the screen boots to the glyph. Handed over once its model
- * is in, so nothing inside it suspends: React holds back revealing a resolved
- * Suspense boundary for a few hundred milliseconds, which on the boot is a few
- * hundred milliseconds of black.
+ * desktop photo, so the screen boots to the glyph.
  */
 export async function loadMacScene(): Promise<ComponentType<MacSceneProps>> {
-  const scene = await loadModel();
   return function MacScene(props: MacSceneProps) {
     return (
-      <Canvas
-        {...CANVAS}
-        style={{ position: "absolute", inset: 0 }}
-        onCreated={({ gl }) => {
-          gl.domElement.style.imageRendering = "pixelated";
-        }}
-      >
-        <Stage {...props} gltfScene={scene} desktop={null} pixelRatio={window.devicePixelRatio || 1} />
+      <Canvas {...CANVAS} style={{ position: "absolute", inset: 0 }}>
+        <Stage {...props} desktop={null} pixelRatio={window.devicePixelRatio || 1} />
       </Canvas>
     );
   };

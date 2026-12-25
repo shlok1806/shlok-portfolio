@@ -1,10 +1,11 @@
 /**
- * Desktop backdrops, drawn rather than shipped as images.
+ * Desktop backdrops, drawn rather than shipped as images, but for Shlok's own
+ * photos, which scripts/wallpaper.mjs cuts into pixels.
  *
  * A CSS background-image cannot read custom properties, so each pattern is
  * generated as an SVG data URI with the active theme's colours baked in. That
- * keeps the backdrop in step with the tube: switch to CDE and the wallpaper
- * turns blue with it, no second set of assets to maintain.
+ * keeps the backdrop in step with the theme: under Console the same tile turns
+ * green with it, no second set of assets to maintain.
  *
  * Everything here is deterministic. A seeded generator rather than Math.random
  * means the same theme always produces the same starfield, so the backdrop does
@@ -25,8 +26,8 @@ export interface Wallpaper {
   name: string;
   /** generated patterns recolour with the theme */
   draw?: (c: WallpaperColors) => string;
-  /** a static asset does not */
-  src?: string;
+  /** the default: a picture for light and one for dark, which app/globals.css picks, sizes and places */
+  css?: boolean;
   /** painted live to a canvas by the desktop rather than as a background image */
   animated?: boolean;
   /** a 4px dither tiles; a drawn scene covers */
@@ -214,17 +215,7 @@ function stars({ bg, ink, light }: WallpaperColors) {
 }
 
 export const WALLPAPERS: Wallpaper[] = [
-  {
-    // Shlok's own Manhattanhenge photo, downsampled to 320x200 - mode 13h, the
-    // VGA resolution these machines actually ran - and quantised to 16 colours.
-    // The browser does the upscaling via image-rendering, so it ships as 8KB.
-    id: "nyc",
-    name: "Manhattanhenge",
-    src: "/wallpaper-nyc.png",
-    size: "cover",
-    repeat: "no-repeat",
-    pixelated: true,
-  },
+  { id: "street", name: "Sunset and night", css: true, size: "var(--wall-w) auto", repeat: "no-repeat", pixelated: true },
   { id: "stipple", name: "Stipple", draw: stipple, size: "4px 4px", repeat: "repeat" },
   { id: "dots", name: "Dot grid", draw: dots, size: "12px 12px", repeat: "repeat" },
   { id: "graph", name: "Graph paper", draw: graph, size: "20px 20px", repeat: "repeat" },
@@ -241,19 +232,19 @@ export const WALLPAPERS: Wallpaper[] = [
 export const DEFAULT_WALLPAPER = WALLPAPERS[0];
 
 /*
- * What a tube shows before the visitor picks anything. The photo suits the
- * two blue desktops; the console wants stars behind its green, and twm never
- * had a wallpaper at all, only the root window's dither.
+ * What a theme shows before the visitor picks anything: the photos in the look
+ * that is made from them, stars behind the green of the console, and under twm,
+ * which never had a wallpaper at all, only the root window's dither.
  */
 const DEFAULT_BY_PRESET: Record<string, string> = {
-  motif: "nyc",
-  cde: "nyc",
+  photo: "street",
   tango: "stars",
   twm: "stipple",
 };
 
-export const defaultWallpaperFor = (presetId: string): Wallpaper =>
-  wallpaperById(DEFAULT_BY_PRESET[presetId] ?? DEFAULT_WALLPAPER.id);
+/** The wallpaper to show: the one that was picked, or the theme's own when none was or it is gone from the list */
+export const shownWallpaper = (picked: string | null, presetId: string): Wallpaper =>
+  WALLPAPERS.find((w) => w.id === picked) ?? wallpaperById(DEFAULT_BY_PRESET[presetId]);
 
 export function wallpaperById(id: string | null | undefined): Wallpaper {
   return WALLPAPERS.find((w) => w.id === id) ?? DEFAULT_WALLPAPER;
@@ -262,11 +253,11 @@ export function wallpaperById(id: string | null | undefined): Wallpaper {
 /** Resolves a wallpaper plus the active theme into background CSS. */
 export function wallpaperStyle(w: Wallpaper, c: WallpaperColors): React.CSSProperties {
   return {
-    backgroundColor: c.bg,
-    backgroundImage: w.src ? `url("${w.src}")` : w.animated ? undefined : w.draw?.(c),
+    backgroundColor: w.css ? "hsl(var(--desktop))" : c.bg,
+    backgroundImage: w.css ? "var(--wall)" : w.animated ? undefined : w.draw?.(c),
     backgroundSize: w.size,
     backgroundRepeat: w.repeat,
-    backgroundPosition: "center",
+    backgroundPosition: w.css ? "var(--wall-at) var(--wall-y)" : "center",
     imageRendering: w.pixelated ? "pixelated" : undefined,
   };
 }

@@ -111,9 +111,9 @@ export function Screensaver({ onWake, label }: Props) {
       }
 
       // label
-      ctx.font = "600 26px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = `700 32px ${getComputedStyle(document.body).fontFamily}`;
       const tw = ctx.measureText(label).width;
-      const th = 34;
+      const th = 40;
       if (!reduced) {
         box.x += box.dx;
         box.y += box.dy;
@@ -123,7 +123,7 @@ export function Screensaver({ onWake, label }: Props) {
         box.y = Math.min(Math.max(box.y, 0), Math.max(0, h - th));
       }
       ctx.fillStyle = ink(0.92);
-      ctx.fillText(label, box.x, box.y + 26);
+      ctx.fillText(label, box.x, box.y + 32);
 
       // Under reduced motion one frame is the whole show
       if (!reduced) raf = requestAnimationFrame(frame);

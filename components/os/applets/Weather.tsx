@@ -118,17 +118,14 @@ function useWeather(): WeatherState {
 /**
  * The weather outside the lab, as a glyph and a temperature in the panel.
  *
- * The slot is there from the first paint, holding `--°` the way the clock
- * holds `--:--`, so a reading arriving never pushes the rest of the bar
- * sideways. A failed ask leaves the dashes in place and says so in the
- * tooltip: an X applet that could not read its source showed no data, it did
- * not leave a hole in the panel or raise a dialog about it, and the tray
- * already says "offline" when that is the reason.
+ * It takes no room until there is a reading: no dashes, and no hole where one
+ * might come. It is the first thing in the bar's right-hand group, so when a
+ * reading lands only the empty end of the window list gives way.
  */
 export function Weather() {
   const { reading, failed } = useWeather();
   const slot =
-    "bevel-thin my-[3px] ml-[3px] flex items-center gap-1.5 bg-secondary px-2 leading-none text-secondary-foreground";
+    "bar-key px-1.5";
 
   if (!reading) {
     const why = failed ? "no reading" : "reading...";
@@ -137,7 +134,7 @@ export function Weather() {
         data-slot="weather"
         title={`${WEATHER_PLACE.name} · ${why}`}
         aria-label={`Weather in ${WEATHER_PLACE.name}: ${why}`}
-        className={slot}
+        className="hidden"
       >
         <PixelIcon name="thermometer" size={16} />
         <Readout value="--°" widest={WIDEST} />

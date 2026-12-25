@@ -8,19 +8,19 @@ import { DocShell, Rule } from "./DocShell";
 
 function Head({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-2 border-b border-border pb-1 font-[family-name:var(--font-ui)] text-[19px] leading-none tracking-[0.18em] text-accent-ink glow">
+    <p className="mb-2 border-b border-border pb-1 text-lead font-bold text-accent-ink glow">
       {children}
     </p>
   );
 }
 
-/** The whole resume in one scroll, the way `less resume.txt` would give it to you. */
+/** The whole resume in one scroll. */
 export function ResumeApp() {
   const touch = useCoarsePointer();
 
   /*
    * The link reads as part of the sentence, so the inline exception in WCAG's
-   * target-size rule covers it - but 12px of link is still a poor thing to ask
+   * target-size rule covers it - but a line of link is still a poor thing to ask
    * a thumb or a mouse to hit. Both it and the PDF button are slopped to the
    * full height of a target. The status bar is the bottom of the window, whose
    * scrollport clips anything hanging below it, so under a finger the button is
@@ -32,7 +32,7 @@ export function ResumeApp() {
     <DocShell
       status={
         <>
-          resume.txt ·{" "}
+          Resume ·{" "}
           <DownloadButton href="/shlok_thakkar_resume.pdf" className={`hit-slop-y ${touch ? "min-h-[38px]" : ""}`} /> ·{" "}
           <a href="/resume" className={link}>
             text version
@@ -40,7 +40,7 @@ export function ResumeApp() {
         </>
       }
     >
-      <p className="font-[family-name:var(--font-ui)] text-[28px] leading-none text-accent-ink glow">
+      <p className="text-title font-bold text-accent-ink glow">
         {PROFILE.name}
       </p>
       <p className="mt-2">
@@ -48,7 +48,7 @@ export function ResumeApp() {
       </p>
 
       <Rule />
-      <Head>EDUCATION</Head>
+      <Head>Education</Head>
       <p className="text-foreground">{EDUCATION.degree}</p>
       <p className="text-muted-foreground">
         {EDUCATION.school} · {EDUCATION.period}
@@ -58,7 +58,7 @@ export function ResumeApp() {
       <p className="mt-2 text-foreground">{EDUCATION.awards.join("  ·  ")}</p>
 
       <Rule />
-      <Head>EXPERIENCE</Head>
+      <Head>Experience</Head>
       {EXPERIENCE.map((r, i) => (
         <div key={`${r.org}-${r.period}`} className={i > 0 ? "mt-4" : ""}>
           <p className="text-foreground">
@@ -83,11 +83,11 @@ export function ResumeApp() {
       ))}
 
       <Rule />
-      <Head>PROJECTS</Head>
+      <Head>Projects</Head>
       {PROJECTS.map((p, i) => (
         <div key={p.slug} className={i > 0 ? "mt-4" : ""}>
           <p className="text-foreground">
-            {p.name.replace("/", "")}
+            {p.name}
             <span className="text-muted-foreground"> - {p.tagline}</span>
             {p.note && <span className="text-accent-ink"> ({p.note})</span>}
           </p>
@@ -106,10 +106,10 @@ export function ResumeApp() {
       ))}
 
       <Rule />
-      <Head>TECHNICAL SKILLS</Head>
+      <Head>Technical skills</Head>
       {SKILLS.map((row) => (
         <p key={row.key} className="sm:flex sm:gap-2">
-          <span className="text-accent-ink sm:w-[92px] sm:shrink-0">{row.key}</span>
+          <span className="text-accent-ink sm:w-[110px] sm:shrink-0">{row.key}</span>
           <span className="block text-foreground sm:inline">{row.values.join(", ")}</span>
         </p>
       ))}

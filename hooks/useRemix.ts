@@ -1,21 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
-import { DEFAULT_PRESET, presetById } from "@/lib/theme/presets";
+import { DEFAULT_PRESET, PRESETS, presetById, presetNow } from "@/lib/theme/presets";
+import { useNight } from "./useNight";
 import { playChord, setSoundOn, soundOn, subscribeSound } from "@/lib/sfx";
 import { notify } from "@/lib/os/notify";
 import { event } from "@/lib/analytics";
 
 const CHOSEN_KEY = "remix-chosen";
 
+/** Every preset as it looks now, for the lists of themes */
+export function usePresets() {
+  const night = useNight();
+  return useMemo(() => PRESETS.map((p) => presetNow(p, night)), [night]);
+}
+
 /**
  * Wraps next-themes so the rest of the app thinks in presets rather than theme
- * strings. next-themes handles persistence and injects a blocking script, which
- * is what keeps a PAPER visitor from getting a black flash on every load.
- *
- * A visitor who has never picked one gets a different preset each visit. The
- * site changing on its own is the whole idea.
+ * strings. next-themes handles persistence and injects a blocking script, so a
+ * visitor who chose a theme never sees another one flash by first.
  */
 export function useRemix() {
   const { theme, setTheme } = useTheme();
@@ -28,7 +32,7 @@ export function useRemix() {
     return subscribeSound(setSoundEnabled);
   }, []);
 
-  /** Marks the preset as deliberately chosen so RotatePresetScript stops rotating it. */
+  /** Marks the preset as deliberately chosen so ChosenThemeScript keeps it. */
   const claim = useCallback(() => {
     try {
       localStorage.setItem(CHOSEN_KEY, "1");
@@ -38,19 +42,20 @@ export function useRemix() {
   }, []);
 
   // Before mount there is no way to know the stored preset, so report the default
-  const preset = mounted ? presetById(theme) : DEFAULT_PRESET;
+  const night = useNight();
+  const preset = presetNow(mounted ? presetById(theme) : DEFAULT_PRESET, night);
 
   const select = useCallback(
     (id: string) => {
-      const next = presetById(id);
+      const next = presetNow(presetById(id), night);
       setTheme(next.id);
       claim();
       playChord(next);
       event("preset", { id: next.id });
-      notify("info", `${next.name} tube`, `${next.code} · the desktop stays on this one now`);
+      notify("info", `${next.name} theme`, "The desktop stays on this one now");
       return next;
     },
-    [setTheme, claim],
+    [setTheme, claim, night],
   );
 
   // One preference for the whole machine; lib/sfx owns it and notifies the rest
@@ -60,5 +65,5 @@ export function useRemix() {
     notify("info", on ? "Sound on" : "Sound off", on ? "Key clicks and effects enabled" : "Effects muted");
   }, []);
 
-  return { preset, mounted, select, soundOn: soundEnabled, toggleSound };
+  return { preset, night, mounted, select, soundOn: soundEnabled, toggleSound };
 }

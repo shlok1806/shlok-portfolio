@@ -25,6 +25,10 @@ Last refreshed 2026-11-09 from the startup-focused LaTeX resume. This fixed the
 gap in issue #7, where the Aug 2026 PDF omitted JCAIL and PPL and dated Stealth
 Startup as "Present".
 
+**Behind since 2026-12-24.** The site's GPA, its Johnson Controls and Parallel
+Programming Lab bullets and its Greenroom address changed without the PDF. Shlok
+replaces the file himself; remove this note when he has.
+
 To read the committed PDF's text and compare it against `EXPERIENCE`:
 
 ```sh
@@ -48,10 +52,12 @@ print(' '.join(w[1:-1] for w in re.findall(r'\((?:[^()\\\\]|\\\\.)*\)', blob)))
   It has no window of its own unless it also registers an app.
 - **desktop furniture**: what is neither app nor applet: the root menu, the
   screensaver, the boot screen, spotlight, the notification tray.
-- **preset**, also **tube**: one of the four themes (Motif, CDE, Console,
-  twm). "Tube" is the word the verify skill uses; both mean the same thing.
-- **pixmap**: a 16x16 one-bit icon in `lib/os/icons.tsx`. The site has no
-  other kind of icon.
+- **preset**, also **tube**: one of the three themes: `photo` (the default,
+  called Sunset in light and Night in dark), Console (`tango`) and twm. "Tube" is
+  the word the verify skill uses; both mean the same thing.
+- **object**: an icon of 32x32 pixels in color, in `lib/os/objects.ts`.
+  **Sign**: one of 8x8 in one color, in `lib/os/icons.tsx`.
+- **cut**: a photo made into pixels by `scripts/wallpaper.mjs`.
 
 ## Surfaces
 
@@ -66,5 +72,6 @@ Two details that repeatedly cost time:
   document panes out of the platform's overlay scrollbars. Headless Chrome
   reports no scrollbar width at all, so a scrollbar cannot be verified headless -
   drive a headed browser when the change touches one.
-- **The preset rotates every visit** until someone picks one. Set both `theme`
-  and `remix-chosen` in `localStorage` before comparing anything across reloads.
+- **A chosen preset is two keys.** Without `remix-chosen` in `localStorage`, or
+  with a name that is no theme, `theme` is cleared at load and the visitor gets
+  Sunset or Night. Set both to look at Console or twm.

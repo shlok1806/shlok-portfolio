@@ -246,8 +246,8 @@ export const BREAKOUT: GameDef = {
   controls: "Left/Right or A/D to move, Space to serve",
   w: W,
   h: H,
-  winW: 520,
-  winH: 522,
+  winW: 560,
+  winH: 556,
   pad: "lr",
   create: () => new BreakoutGame(),
 };

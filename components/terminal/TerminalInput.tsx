@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useLayoutEffect } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { Prompt } from "./TerminalHistory";
 
 interface Props {
   value: string;
@@ -25,7 +26,6 @@ export function TerminalInput({
   disabled = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [focused, setFocused] = useState(true);
   const touch = useCoarsePointer();
 
   /*
@@ -34,8 +34,14 @@ export function TerminalInput({
    * this only ever fought the tap that does work.
    */
   useEffect(() => {
-    if (!disabled && !touch) inputRef.current?.focus();
+    if (!disabled && !touch) inputRef.current?.focus({ preventScroll: true });
   }, [disabled, touch]);
+
+  // History and Tab put the caret at the end but do not scroll the box to it
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (el && el.selectionEnd === value.length) el.scrollLeft = el.scrollWidth;
+  }, [value]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowUp")   { e.preventDefault(); onArrowUp(); return; }
@@ -50,46 +56,30 @@ export function TerminalInput({
   return (
     <div>
       <div
-        className="flex items-center font-mono text-[13px] cursor-text"
+        // A finger gets 44 px, and the space above and below gives most of it back
+        className="flex h-[1lh] cursor-text items-center coarse:-my-2 coarse:h-11"
         onClick={() => inputRef.current?.focus()}
       >
-        <span className="text-accent-ink select-none shrink-0">shlok@portfolio:~$ </span>
+        <Prompt />
 
-        {/* Hidden real input */}
-        <input
-          ref={inputRef}
-          data-autofocus
-          type="text"
-          name="command"
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          className="sr-only"
-          /*
-           * 16px even though nothing can see it. Safari zooms the page into any
-           * input it focuses below 16px, and it measures the input rather than
-           * what is drawn - so a 13px field one pixel across still threw the
-           * whole desktop into a zoom the visitor then had to pinch back out of.
-           */
-          style={{ fontSize: 16 }}
-          inputMode="text"
-          enterKeyHint="go"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          aria-label="Terminal input"
-        />
-
-        {/* Visible fake input with blinking cursor */}
-        <div className="flex items-center">
-          <span className="text-foreground font-bold">{value}</span>
-          <span
-            className={`inline-block w-[9px] h-[16px] ml-px align-middle bg-primary ${
-              focused ? "caret-blink" : "opacity-30"
-            }`}
+        <div className="min-w-0 flex-1">
+          <input
+            ref={inputRef}
+            data-autofocus
+            type="text"
+            name="command"
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            // Over 16px: under that, Safari zooms the page into a field it focuses
+            className="block h-[1lh] w-full coarse:h-11 bg-transparent font-bold text-foreground caret-primary outline-none"
+            inputMode="text"
+            enterKeyHint="go"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-label="Terminal input"
           />
         </div>
       </div>
@@ -105,7 +95,7 @@ export function TerminalInput({
         output has no way back to it without this row.
       */}
       {touch && (
-        <div className="mt-3 flex items-center gap-2 font-mono text-[13px]">
+        <div className="mt-3 flex items-center gap-2 text-ui">
           <PadKey label="Previous command" onPress={onArrowUp}>
             ↑
           </PadKey>

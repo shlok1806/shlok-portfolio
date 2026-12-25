@@ -5,12 +5,12 @@ import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { buildCursors } from "@/lib/theme/cursors";
 
 /**
- * Swaps the pointer for a pixel one in the current theme's colours.
+ * Swaps the pointer for a pixel one in the theme's own colours. Over a resize
+ * corner the browser's own stays: its arrow says best which way a corner goes.
  *
  * The rule is written into a style element at runtime rather than sitting in
  * globals.css, because a cursor image cannot be recoloured by CSS - the colour
- * has to be baked into the SVG - and there are four tubes plus whatever gets
- * added later. Reading the same custom properties everything else reads means a
+ * has to be baked into the SVG - and there are several themes. Reading the same custom properties everything else reads means a
  * new theme gets a matching cursor for free.
  *
  * A coarse pointer has no cursor to replace, so on a phone this does nothing -
@@ -28,15 +28,7 @@ export function PixelCursor() {
 
     const apply = () => {
       const cs = getComputedStyle(document.documentElement);
-      const hsl = (name: string, fallback: string) => {
-        const raw = cs.getPropertyValue(name).trim();
-        return raw ? `hsl(${raw})` : fallback;
-      };
-
-      const c = buildCursors(
-        hsl("--primary", "hsl(0, 0%, 0%)"),
-        hsl("--primary-foreground", "hsl(0, 0%, 100%)"),
-      );
+      const c = buildCursors(cs.getPropertyValue("--pointer").trim(), cs.getPropertyValue("--pointer-edge").trim());
       const rule = (name: keyof typeof c, fallback: string) =>
         `cursor: var(--cursor-${name}) ${c[name].hot[0]} ${c[name].hot[1]}, ${fallback};`;
 
@@ -52,8 +44,6 @@ export function PixelCursor() {
         html, body, .cursor-default { ${rule("arrow", "default")} }
         a, button, summary, [role="button"], .cursor-pointer { ${rule("hand", "pointer")} }
         .cursor-move { ${rule("move", "move")} }
-        .cursor-nwse-resize { ${rule("nwse", "nwse-resize")} }
-        .cursor-nesw-resize { ${rule("nesw", "nesw-resize")} }
         input, textarea, [contenteditable], .cursor-text { ${rule("text", "text")} }
         .cursor-wait, html[data-busy], html[data-busy] * { ${rule("wait", "wait")} }
       `;
@@ -61,12 +51,15 @@ export function PixelCursor() {
 
     apply();
 
-    // next-themes swaps a class on <html>; rebuild in the new colours
+    // next-themes swaps a class on <html>, and the default look follows light and dark; rebuild in the new colours
     const observer = new MutationObserver(apply);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    dark.addEventListener("change", apply);
 
     return () => {
       observer.disconnect();
+      dark.removeEventListener("change", apply);
       style.remove();
     };
   }, [coarse]);

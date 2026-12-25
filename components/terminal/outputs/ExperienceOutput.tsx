@@ -4,20 +4,20 @@ export function ExperienceOutput() {
   return (
     <div className="space-y-5">
       {EXPERIENCE.map((e) => (
-        <div key={`${e.org}-${e.period}`} className="space-y-1">
-          <div className="flex flex-wrap items-baseline gap-x-4">
-            <span className="text-faint text-[11px]">{e.period}</span>
-            <span className="text-accent-ink font-bold text-[14px]">{e.role}</span>
-          </div>
-          <p className="text-faint text-[12px] pl-4">
-            @ {e.org}
-            {e.location && ` · ${e.location}`}
+        <div key={`${e.org}-${e.period}`} className="max-w-[72ch]">
+          <p className="font-bold text-accent-ink">{e.org}</p>
+          <p>
+            {e.role}
+            {e.location && ` in ${e.location}`}
           </p>
-          {e.bullets.map((b, i) => (
-            <div key={i} className="flex gap-2 pl-4 text-[12px] leading-relaxed">
-              <span className="shrink-0 text-faint">└─</span>
-              <span className="text-faint">{b}</span>
-            </div>
+          <p className="text-faint">{e.period}</p>
+          {e.bullets.map((b) => (
+            <p key={b} className="flex gap-3">
+              <span aria-hidden className="shrink-0 text-faint">
+                -
+              </span>
+              {b}
+            </p>
           ))}
         </div>
       ))}

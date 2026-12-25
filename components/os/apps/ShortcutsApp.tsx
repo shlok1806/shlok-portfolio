@@ -5,10 +5,10 @@ import { useApplePlatform } from "@/hooks/useApplePlatform";
 import { SHORTCUTS, keycaps, type Shortcut } from "@/lib/os/shortcuts";
 import { DocShell, DocTitle } from "./DocShell";
 
-/** A keycap as a raised bevel, the way a Motif push button looked at rest. */
+/** A keycap as a raised bevel, the way a push button looks at rest. */
 function Key({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="bevel-out inline-flex h-5 min-w-5 items-center justify-center bg-secondary px-1.5 font-[family-name:var(--font-ui)] text-[11px] font-normal leading-none text-secondary-foreground">
+    <kbd className="bevel-out inline-flex h-[26px] min-w-[26px] items-center justify-center bg-secondary px-2 font-sans text-note text-secondary-foreground">
       {children}
     </kbd>
   );
@@ -33,12 +33,12 @@ export function ShortcutsApp() {
   const apple = useApplePlatform();
   const total = SHORTCUTS.reduce((n, g) => n + g.shortcuts.length, 0);
   return (
-    <DocShell status={`shortcuts  ${total} bindings`}>
+    <DocShell status={`${total} shortcuts`}>
       <DocTitle>Keyboard</DocTitle>
       <p className="text-muted-foreground">Press ? anywhere on the desktop to open this window.</p>
       {SHORTCUTS.map((group) => (
         <section key={group.scope} className="mt-4">
-          <h3 className="mb-1 border-b border-border pb-1 font-[family-name:var(--font-ui)] text-[13px] uppercase tracking-[0.18em] text-accent-ink">
+          <h3 className="mb-1 border-b border-border pb-1 text-read font-bold text-accent-ink">
             {group.scope}
           </h3>
           <ul>

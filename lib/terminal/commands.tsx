@@ -54,7 +54,7 @@ const PRINTERS: Record<string, () => React.ReactNode> = {
 const openWindow = (appId: string): CommandResult => {
   const app = MENU_APPS.find((a) => a.id === appId);
   return {
-    output: <p className="text-muted-foreground text-[13px]">{app?.title ?? appId}: opened</p>,
+    output: <p className="text-muted-foreground">{app?.title ?? appId}: opened</p>,
     action: "open",
     target: appId,
   };
@@ -127,7 +127,7 @@ export function runCommand(
       if (args.some((a) => a === "--pdf" || a === "-p")) {
         if (typeof window !== "undefined") window.open("/shlok_thakkar_resume.pdf", "_blank");
         return {
-          output: <p className="text-accent-ink text-[13px]">Opening shlok_thakkar_resume.pdf ...</p>,
+          output: <p className="text-accent-ink">Opening shlok_thakkar_resume.pdf ...</p>,
         };
       }
       return openWindow("resume");
@@ -140,7 +140,7 @@ export function runCommand(
       if (page) return { output: <ManOutput page={page} /> };
       return {
         output: (
-          <p className="text-muted-foreground text-[13px]">
+          <p className="text-muted-foreground">
             No manual entry for {topic}
           </p>
         ),
@@ -157,16 +157,16 @@ export function runCommand(
       const game = gameById(id);
       if (game) {
         return {
-          output: <p className="text-accent-ink text-[13px]">Starting {game.title} ...</p>,
+          output: <p className="text-accent-ink">Starting {game.title} ...</p>,
           action: "play",
           target: game.id,
         };
       }
       return {
         output: (
-          <p className="text-destructive text-[13px]">
+          <p className="text-destructive">
             play: no such game &quot;{id ?? ""}&quot;
-            <span className="text-faint ml-2 text-[11px]">
+            <span className="text-faint ml-2">
               - try: {GAMES.map((g) => g.id).join(" | ")}
             </span>
           </p>
@@ -189,7 +189,7 @@ export function runCommand(
       if (!file) {
         return {
           output: (
-            <p className="text-destructive text-[13px]">
+            <p className="text-destructive">
               usage: cat &lt;file&gt;
             </p>
           ),
@@ -199,7 +199,7 @@ export function runCommand(
       if (mapped) return { output: PRINTERS[mapped]() };
       return {
         output: (
-          <p className="text-destructive text-[13px]">
+          <p className="text-destructive">
             cat: {args.join(" ")}: No such file or directory
           </p>
         ),
@@ -211,15 +211,15 @@ export function runCommand(
       const url = OPEN_URLS[dest ?? ""];
       if (url) {
         if (typeof window !== "undefined") window.open(url, "_blank");
-        return { output: <p className="text-accent-ink text-[13px]">Opening {dest}...</p> };
+        return { output: <p className="text-accent-ink">Opening {dest}...</p> };
       }
       // Any application by name, the way a desktop shell has `open`
       if (dest && MENU_APPS.some((a) => a.id === dest)) return openWindow(dest);
       return {
         output: (
-          <p className="text-destructive text-[13px]">
+          <p className="text-destructive">
             open: unknown destination &quot;{dest ?? ""}&quot;
-            <span className="text-faint ml-2 text-[11px]">
+            <span className="text-faint ml-2">
               - try: {[...Object.keys(OPEN_URLS), ...MENU_APPS.map((a) => a.id)].join(" | ")}
             </span>
           </p>
@@ -232,38 +232,38 @@ export function runCommand(
 
     case "sound": {
       const flag = args[0]?.toLowerCase();
-      if (flag === "on")  return { output: <p className="text-accent-ink text-[13px]">[●] Sound enabled</p>, action: "sound-on" };
-      if (flag === "off") return { output: <p className="text-faint text-[13px]">[○] Sound disabled</p>, action: "sound-off" };
-      return { output: <p className="text-destructive text-[13px]">Usage: sound on | sound off</p> };
+      if (flag === "on")  return { output: <p className="text-accent-ink">[●] Sound enabled</p>, action: "sound-on" };
+      if (flag === "off") return { output: <p className="text-faint">[○] Sound disabled</p>, action: "sound-off" };
+      return { output: <p className="text-destructive">Usage: sound on | sound off</p> };
     }
 
     case "pwd":
-      return { output: <p className="text-muted-foreground text-[13px]">/home/shlok/portfolio</p> };
+      return { output: <p className="text-muted-foreground">/home/shlok/portfolio</p> };
 
     case "date":
-      return { output: <p className="text-muted-foreground text-[13px]">{new Date().toUTCString()}</p> };
+      return { output: <p className="text-muted-foreground">{new Date().toUTCString()}</p> };
 
     case "uname":
       return {
         output: (
-          <p className="text-muted-foreground text-[13px]">
+          <p className="text-muted-foreground">
             {OS.name} {OS.version} {OS.arch} GNU/Linux
           </p>
         ),
       };
 
     case "echo":
-      return { output: <p className="text-muted-foreground text-[13px]">{args.join(" ")}</p> };
+      return { output: <p className="text-muted-foreground">{args.join(" ")}</p> };
 
     case "exit":
     case "quit":
       return {
-        output: <p className="text-muted-foreground text-[13px]">logout</p>,
+        output: <p className="text-muted-foreground">logout</p>,
         action: "exit",
       };
 
     case "sudo":
-      return { output: <p className="text-destructive text-[13px]">shlok is not in the sudoers file. This incident will be reported.</p> };
+      return { output: <p className="text-destructive">shlok is not in the sudoers file. This incident will be reported.</p> };
 
     case "":
       return { output: null };

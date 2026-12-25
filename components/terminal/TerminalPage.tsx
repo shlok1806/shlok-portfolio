@@ -34,7 +34,7 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
   const { play, toggleSound } = useTerminalSound();
 
   /*
-   * How much of the window the soft keyboard is sitting on top of.
+   * How much of the shell the soft keyboard is sitting on top of.
    *
    * iOS raises the keyboard over the page without changing innerHeight, so
    * nothing in the layout knows it is there: the prompt stays pinned to the
@@ -46,8 +46,10 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const sync = () =>
-      setKbInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    const sync = () => {
+      const foot = bodyRef.current?.getBoundingClientRect().bottom ?? 0;
+      setKbInset(Math.max(0, Math.round(foot - vv.height - vv.offsetTop)));
+    };
     sync();
     vv.addEventListener("resize", sync);
     vv.addEventListener("scroll", sync);
@@ -58,7 +60,8 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
   }, []);
 
   /*
-   * Follow the newest output.
+   * Follow the newest output, once the visitor has asked for some. What the
+   * shell prints by itself when it opens is read from its first line.
    *
    * This drives the terminal's own scrollport directly instead of asking the
    * browser to scroll an element into view. scrollIntoView walks up and scrolls
@@ -67,9 +70,10 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
    * behavior:"smooth" across nested scrollports Chrome abandons the animation
    * part-way, which left long output (`experience`) sitting below the fold.
    */
+  const asked = useRef(false);
   useEffect(() => {
     const el = bodyRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && (asked.current || kbInset > 0)) el.scrollTop = el.scrollHeight;
   }, [state.history, kbInset]);
 
   /*
@@ -80,7 +84,7 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
    */
   const focusInput = useCallback((e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest("a, button, input, textarea, [role='button']")) return;
-    shellRef.current?.querySelector<HTMLInputElement>(".sr-only")?.focus();
+    shellRef.current?.querySelector("input")?.focus();
   }, []);
 
   /*
@@ -94,15 +98,17 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
     if (introRanRef.current) return;
     introRanRef.current = true;
     silentSubmit("whoami", <WhoamiOutput />);
-    silentSubmit("ls -la ~", <LsOutput />);
+    silentSubmit("ls", <LsOutput />);
   }, [silentSubmit]);
 
   /*
    * Tab: one candidate completes the word; several print like bash does and
-   * leave the line alone.
+   * leave the line alone. A blank line has no word to complete.
    */
   const handleTab = useCallback(() => {
     const line = state.input;
+    asked.current = true;
+    if (!line.trim()) return;
     const words = completions(line);
     if (words.length === 0) return;
     const parts = line.split(/\s+/);
@@ -118,7 +124,7 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
       setInput(`${line.slice(0, line.length - partial.length)}${common}`);
       return;
     }
-    silentSubmit(line, <p className="text-muted-foreground text-[13px]">{words.join("  ")}</p>);
+    silentSubmit(line, <p className="text-muted-foreground">{words.join("  ")}</p>);
   }, [state.input, setInput, silentSubmit]);
 
   const handleSubmit = useCallback(() => {
@@ -129,6 +135,7 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
       return;
     }
 
+    asked.current = true;
     const { name, args } = parseCommand(raw);
     const result = runCommand(name, args, raw);
     // The name only, and only a real one: what a visitor typed is theirs
@@ -158,9 +165,9 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
   return (
     <TerminalOpenContext.Provider value={onOpen ?? null}>
     {/* verbatim: the shell's output is laid out in columns that reflowing would break */}
-    <div className="verbatim h-full flex flex-col" onClick={focusInput}>
-      <div className="w-full h-full flex flex-col min-h-0" ref={shellRef}>
-        <div ref={bodyRef} className="bg-card flex flex-col flex-1 min-h-0 overflow-y-auto px-4 py-3">
+    <div className="verbatim screen h-full flex flex-col font-mono text-read" onClick={focusInput}>
+      <div className="relative w-full h-full flex flex-col min-h-0" ref={shellRef}>
+        <div ref={bodyRef} data-page className="bg-card flex flex-col flex-1 min-h-0 overflow-y-auto px-5 py-3 coarse:px-4 coarse:[scrollbar-width:none]">
           <div className="flex flex-col flex-1">
             <TerminalHistory history={state.history} />
 
@@ -182,6 +189,7 @@ export function TerminalPage({ onExit, onPlay, onOpen }: TerminalPageProps = {})
             {kbInset > 0 && <div aria-hidden style={{ height: kbInset + 12 }} />}
           </div>
         </div>
+        <div aria-hidden className="cut-line" />
       </div>
     </div>
     </TerminalOpenContext.Provider>

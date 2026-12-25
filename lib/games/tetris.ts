@@ -421,8 +421,8 @@ export const TETRIS: GameDef = {
   controls: "Left/Right move, Up rotate, Z counter-rotate, Down soft drop, Space hard drop",
   w: W,
   h: H,
-  winW: 520,
-  winH: 522,
+  winW: 560,
+  winH: 556,
   pad: "dpad",
   create: () => new TetrisGame(),
 };

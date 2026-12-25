@@ -1,24 +1,14 @@
-import { EDUCATION, PROFILE } from "@/lib/content";
+import { PROFILE } from "@/lib/content";
 
+/** Who this is: the name and three lines. The first thing the desktop says, so the name is the largest thing on it. */
 export function WhoamiOutput() {
   return (
-    <div className="space-y-2">
-      <p className="text-accent-ink font-bold text-3xl tracking-tight">{PROFILE.name}</p>
-      <p className="text-muted-foreground text-[13px]">
-        {PROFILE.role} · CS + Economics @ UIUC · GPA {EDUCATION.gpa.split("/")[0]}
-      </p>
-      <p className="text-faint text-[12px]">
-        {PROFILE.location} · open to relocation · graduating {EDUCATION.grad}
-      </p>
-      <p className="text-faint text-[12px] leading-relaxed max-w-2xl">
-        {PROFILE.bio} I like {PROFILE.interests.join(", ")}.
-      </p>
-      <div className="flex items-start gap-2 mt-1">
-        {/* A real status flag, so it stays - but nothing on this desktop is round */}
-        <span className="mt-[5px] w-2 h-2 shrink-0 bg-primary animate-pulse" />
-        <span className="min-w-0 text-accent-ink text-[12px] font-bold tracking-widest uppercase">
-          {PROFILE.status}
-        </span>
+    <div>
+      <p className="mb-1 text-name font-bold tracking-tight text-accent-ink glow">{PROFILE.name}</p>
+      <div className="space-y-1 text-page sm:text-lead">
+        {PROFILE.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
       </div>
     </div>
   );
