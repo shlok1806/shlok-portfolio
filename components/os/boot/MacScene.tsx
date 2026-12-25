@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { choreograph, PLUG_AIMED, type Pose } from "@/lib/boot/choreography";
 
 /*
@@ -34,8 +33,8 @@ const NIGHT: typeof MANHATTAN = {
   glow: "rgba(72, 128, 200, 0.45)",
   rim: "#8fb4e0",
 };
-/** The longest a frame may advance the performance, so a stall slows it rather than skipping */
-const MAX_STEP = 1 / 30;
+/** The longest a frame may advance the performance: a slow device drops frames and still ends on time, and one long stall does not jump to the end */
+const MAX_STEP = 1 / 4;
 
 /* The power cord, in the machine's units (it stands 1 tall) */
 const PLUG_LEN = 0.09;
@@ -45,8 +44,8 @@ const CABLE_SAMPLES = 40;
 /** How the stage's canvas is set up, on the main thread or in the boot worker */
 export const CANVAS = {
   flat: true,
-  // the one kind of shadow map whose edge the light's radius softens
-  shadows: "percentage" as const,
+  // the shadow map that blurs, so no shadow has a hard edge
+  shadows: "variance" as const,
   gl: { antialias: true, powerPreference: "high-performance" as const },
   camera: { fov: FOV, near: 0.005, far: 60, position: [0, 1, 5] as [number, number, number] },
 };
@@ -164,6 +163,101 @@ function sweep(look: typeof MANHATTAN, aspect: number) {
   });
 }
 
+/** A small studio painted as the sky around the machine, for the plastic and the glass to reflect: two soft boxes over a warm table */
+function studio(): THREE.CanvasTexture {
+  const tex = paint(256, 128, (g) => {
+    const down = g.createLinearGradient(0, 0, 0, 128);
+    down.addColorStop(0, "#8d8f96");
+    down.addColorStop(0.5, "#3a3430");
+    down.addColorStop(1, "#4a3526");
+    g.fillStyle = down;
+    g.fillRect(0, 0, 256, 128);
+    g.filter = "blur(6px)";
+    g.fillStyle = "#fff6e6";
+    g.fillRect(28, 18, 56, 30);
+    g.fillStyle = "#c9d2e6";
+    g.fillRect(176, 34, 24, 40);
+  });
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  return tex;
+}
+
+/** The moulded grain of the case, as heights */
+function grain(): THREE.DataTexture {
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  let seed = 1;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (seed * 48271) % 2147483647;
+    data.fill(seed % 256, i, i + 4);
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Lays a texture over each face from whichever side it looks to, at the same size everywhere */
+function boxUv(geometry: THREE.BufferGeometry, perUnit: number) {
+  const at = geometry.getAttribute("position");
+  const n = geometry.getAttribute("normal");
+  const uv = new Float32Array(at.count * 2);
+  for (let i = 0; i < at.count; i++) {
+    const side = Math.abs(n.getX(i)) > 0.7;
+    const top = Math.abs(n.getY(i)) > 0.7;
+    uv.set([(side ? at.getZ(i) : at.getX(i)) * perUnit, (top ? at.getZ(i) : at.getY(i)) * perUnit], i * 2);
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+}
+
+/** What a tube in a lit room has over its picture: a shaded rim and one soft window */
+function overGlass() {
+  return paint(256, 256, (g) => {
+    g.filter = "blur(10px)";
+    g.strokeStyle = "rgba(0, 0, 0, 0.75)";
+    g.lineWidth = 22;
+    g.strokeRect(0, 0, 256, 256);
+    const across = g.createLinearGradient(0, 0, 150, 170);
+    across.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+    across.addColorStop(1, "rgba(255, 255, 255, 0)");
+    g.filter = "none";
+    g.fillStyle = across;
+    g.fillRect(0, 0, 256, 256);
+  });
+}
+
+/** The colour of a picture as a whole, which is what it throws into the room */
+function cast(picture: ImageBitmap) {
+  const { g } = canvas2d(1, 1);
+  g.drawImage(picture, 0, 0, 1, 1);
+  const rgb = g.getImageData(0, 0, 1, 1).data;
+  return new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+}
+
+/** The case seen in the table: its own meshes upside down, fading out below where they touch */
+function mirrored(model: THREE.Object3D, fade: THREE.Texture) {
+  const copy = model.clone(true);
+  copy.scale.y = -1;
+  copy.updateWorldMatrix(true, true);
+  copy.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.visible) return;
+    const color = (mesh.material as THREE.MeshPhysicalMaterial).color;
+    mesh.geometry = mesh.geometry.clone();
+    const at = mesh.geometry.getAttribute("position");
+    const uv = new Float32Array(at.count * 2);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < at.count; i++) uv[i * 2 + 1] = -v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).y;
+    mesh.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    mesh.castShadow = mesh.receiveShadow = false;
+    mesh.material = new THREE.MeshBasicMaterial({ color, alphaMap: fade, transparent: true, opacity: 0.2 });
+  });
+  return copy;
+}
+
 /**
  * How the desktop image maps onto the glass. On the stage it is cropped to
  * cover the screen like a picture on a tube; with the camera square on, it is
@@ -183,7 +277,10 @@ function mapping(glass: Glass, viewAspect: number, zoom: number) {
   const ry1 = 1 / vh;
   const rx = THREE.MathUtils.lerp(rx0, rx1, zoom);
   const ry = THREE.MathUtils.lerp(ry0, ry1, zoom);
-  return { rx, ry, ox: (1 - rx) / 2, oy: (1 - ry) / 2 };
+  // Cropped from the top right, where the terminal with the name is, sliding to the exact fit on the way in
+  const ox = THREE.MathUtils.lerp(1 - rx0, (1 - rx1) / 2, zoom);
+  const oy = THREE.MathUtils.lerp(1 - ry0, (1 - ry1) / 2, zoom);
+  return { rx, ry, ox, oy };
 }
 
 /** How much of the glass's height the viewport takes in once the camera is square on it: all of it lies on the glass */
@@ -258,7 +355,7 @@ export interface StageProps extends MacSceneProps {
 }
 
 export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: StageProps) {
-  const { camera, size, gl, scene } = useThree();
+  const { camera, size, scene } = useThree();
   const aspect = size.width / size.height;
 
   const show = useMemo(() => choreograph(), []);
@@ -267,6 +364,9 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
   const tilt = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const glassRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshPhysicalMaterial>>(null);
+  const rimRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
+  const glowRef = useRef<THREE.PointLight>(null);
+  const spillRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
   const socketRef = useRef<THREE.Group>(null);
   const plugRef = useRef<THREE.Group>(null);
   const cableRef = useRef<THREE.Mesh>(null);
@@ -278,18 +378,30 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
   const shade = useMemo(() => paint(256, 256, (g) => wash(g, 128, 128, 128, "rgba(0, 0, 0, 0.7)")), []);
   useEffect(() => () => backdrop.dispose(), [backdrop]);
   useEffect(() => () => shade.dispose(), [shade]);
-  /* A small studio, built in code, for the plastic and the glass to reflect */
   useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = room.texture;
-    scene.environmentIntensity = 0.35;
-    pmrem.dispose();
+    const sky = studio();
+    scene.environment = sky;
+    scene.environmentIntensity = 0.55;
     return () => {
       scene.environment = null;
-      room.dispose();
+      sky.dispose();
     };
-  }, [gl, scene]);
+  }, [scene]);
+  const noise = useMemo(grain, []);
+  const rim = useMemo(overGlass, []);
+  const fade = useMemo(
+    () =>
+      paint(4, 64, (g) => {
+        const up = g.createLinearGradient(0, 64, 0, 0);
+        up.addColorStop(0, "#fff");
+        up.addColorStop(0.35, "#000");
+        g.fillStyle = up;
+        g.fillRect(0, 0, 4, 64);
+      }),
+    [],
+  );
+  const pool = useMemo(() => paint(256, 256, (g) => wash(g, 128, 128, 128, "rgba(255, 255, 255, 0.55)")), []);
+  useEffect(() => () => [noise, rim, fade, pool].forEach((t) => t.dispose()), [noise, rim, fade, pool]);
 
   /* The machine, normalised to stand 1 tall on the origin, with the desk set put away */
   const { model, glass, bezel, socket } = useMemo(() => {
@@ -300,13 +412,17 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
       if (PROPS.includes(o.name)) o.visible = false;
       if ((o as THREE.Mesh).isMesh) {
         const mesh = o as THREE.Mesh;
-        mesh.castShadow = true;
+        mesh.castShadow = mesh.receiveShadow = true;
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat.name === SCREEN_MATERIAL) screenMesh = mesh;
         // The model's own colors, as moulded plastic: a soft sheen over a matte body
+        mesh.geometry = mesh.geometry.clone();
+        boxUv(mesh.geometry, 160);
         const plastic = new THREE.MeshPhysicalMaterial({
           color: mat.color,
-          roughness: 0.55,
+          roughness: 0.6,
+          bumpMap: noise,
+          bumpScale: 0.6,
           clearcoat: 0.15,
           clearcoatRoughness: 0.4,
           flatShading: true,
@@ -329,7 +445,8 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     const b = new THREE.Box3().setFromObject(body);
     const socket = new THREE.Vector3(b.max.x - 0.004, 0.17, THREE.MathUtils.lerp(b.min.z, b.max.z, 0.28));
     return { model: holder, glass, bezel: bezel!, socket };
-  }, [gltfScene]);
+  }, [gltfScene, noise]);
+  const reflection = useMemo(() => mirrored(model, fade), [model, fade]);
 
   const glassAspect = glass.width / glass.height;
   const glyph = useMemo(() => {
@@ -360,6 +477,7 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
   useEffect(() => () => glyph.dispose(), [glyph]);
   useEffect(() => () => picture?.dispose(), [picture]);
   
+  const tint = useMemo(() => (desktop ? cast(desktop) : new THREE.Color("#8f8f8f")), [desktop]);
   // The glass plane, oriented once in model space
   useLayoutEffect(() => {
     const g = glassRef.current;
@@ -368,6 +486,9 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     g.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(glass.up, glass.normal), glass.up, glass.normal),
     );
+    rimRef.current!.position.copy(glass.center).addScaledVector(glass.normal, 0.0005);
+    rimRef.current!.quaternion.copy(g.quaternion);
+    glowRef.current!.position.copy(glass.center).addScaledVector(glass.normal, 0.08);
   }, [glass]);
   useEffect(() => () => glass.tips.dispose(), [glass]);
 
@@ -415,7 +536,11 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     }
     mat.emissiveIntensity = p.screen;
     // Going in, the room's reflection leaves the glass, so the last frame is the desktop alone
-    mat.specularIntensity = 1 - THREE.MathUtils.smoothstep(p.zoom, 0.1, 0.8);
+    const room = 1 - THREE.MathUtils.smoothstep(p.zoom, 0.1, 0.8);
+    mat.specularIntensity = room;
+    rimRef.current!.material.opacity = room;
+    glowRef.current!.intensity = p.screen * room * 0.12;
+    spillRef.current!.material.opacity = p.screen * room * 0.3;
     if (picture) {
       // The mapping is in terms of the photo; step inside its one-pixel frame
       const img = picture.image as { width: number; height: number };
@@ -492,10 +617,10 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     <>
       <primitive attach="background" object={backdrop} />
       {/* A soft warm key, a neutral fill and a thin edge from behind in the sweep's color */}
-      <hemisphereLight args={["#f4f6ff", "#6b5d4c", 0.5]} />
+      <hemisphereLight args={["#f4f6ff", "#6b5d4c", 0.45]} />
       <directionalLight
         position={[-1.7, 2.9, 2.4]}
-        intensity={2.1}
+        intensity={2.8}
         color="#fff0da"
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -503,7 +628,8 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
         shadow-camera-right={2}
         shadow-camera-top={2}
         shadow-camera-bottom={-2}
-        shadow-radius={5}
+        shadow-radius={9}
+        shadow-blurSamples={16}
         shadow-bias={-0.0004}
         shadow-normalBias={0.01}
       />
@@ -519,6 +645,11 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
               <planeGeometry args={[glass.width, glass.height]} />
               <meshPhysicalMaterial color="#000" emissive="#fff" emissiveMap={glyph} roughness={0.12} toneMapped={false} />
             </mesh>
+            <mesh ref={rimRef} renderOrder={2}>
+              <planeGeometry args={[glass.width, glass.height]} />
+              <meshBasicMaterial map={rim} toneMapped={false} transparent depthWrite={false} />
+            </mesh>
+            <pointLight ref={glowRef} color={tint} intensity={0} distance={0.45} decay={2} />
             {/* The socket the cord goes into */}
             <group ref={socketRef} position={socket}>
               <mesh>
@@ -557,14 +688,19 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
       </mesh>
       <pointLight ref={sparkLight} color="#ffd98a" intensity={0} distance={0.7} decay={2} />
 
-      {/* The floor is the sweep itself: only the shade on it is drawn, darkest where the case touches */}
+      <primitive object={reflection} />
+      {/* The floor is the sweep itself: only the shade on it is drawn, darkest where the case touches, and the screen's light in front */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} scale={[1.5, 1.2, 1]}>
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial map={shade} toneMapped={false} transparent depthWrite={false} />
       </mesh>
+      <mesh ref={spillRef} rotation-x={-Math.PI / 2} position={[0, 0.003, 0.75]} scale={[1.3, 0.9, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={pool} color={tint} toneMapped={false} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[20, 20]} />
-        <shadowMaterial transparent opacity={0.4} />
+        <shadowMaterial transparent opacity={0.32} depthWrite={false} />
       </mesh>
     </>
   );
