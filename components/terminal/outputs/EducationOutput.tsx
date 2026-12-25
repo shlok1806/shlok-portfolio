@@ -11,11 +11,11 @@ export function EducationOutput() {
       <p className="text-faint">{EDUCATION.detail}</p>
       <div className="flex gap-2">
         <span className="shrink-0 text-faint">├─</span>
-        <span className="text-faint">{EDUCATION.coursework.join(" · ")}</span>
+        <span className="text-faint">{EDUCATION.coursework.join("\u00a0· ")}</span>
       </div>
       <div className="flex gap-2">
         <span className="shrink-0 text-faint">└─</span>
-        <span className="text-foreground">{EDUCATION.awards.join(" · ")}</span>
+        <span className="text-foreground">{EDUCATION.awards.join("\u00a0· ")}</span>
       </div>
     </div>
   );

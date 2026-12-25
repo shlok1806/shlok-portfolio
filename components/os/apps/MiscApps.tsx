@@ -79,7 +79,7 @@ export function ContactApp() {
   const [copied, setCopied] = useState<string | null>(null);
 
   return (
-    <DocShell status={copied ? `Contact  ·  ${copied} copied` : "Contact"}>
+    <DocShell status={copied ? `Contact \u00a0· ${copied} copied` : "Contact"}>
       <DocTitle>{PROFILE.name}</DocTitle>
       <p className="measure text-foreground">
         I like {PROFILE.interests.slice(0, -1).join(", ")}, and {PROFILE.interests.at(-1)}.

@@ -326,7 +326,7 @@ export const PROJECTS: Project[] = [
 
 export const SKILLS = [
   { key: "languages",   values: ["TypeScript", "JavaScript", "Python", "Go", "C/C++", "C#", "Swift", "SQL", "Java"] },
-  { key: "ai/agents",   values: ["LLM agents", "tool calling", "LangGraph", "MCP", "LLM evals", "Anthropic API", "OpenAI API", "NVIDIA NIM", "AWS Bedrock", "LangChain"] },
+  { key: "ai/agents",   label: "AI/Agents", values: ["LLM agents", "tool calling", "LangGraph", "MCP", "LLM evals", "Anthropic API", "OpenAI API", "NVIDIA NIM", "AWS Bedrock", "LangChain"] },
   { key: "retrieval",   values: ["RAG", "hybrid search", "pgvector", "Pinecone", "RRF fusion", "BM25", "full-text search", "prompt-injection defense"] },
   { key: "frontend",    values: ["React", "Next.js", "Tailwind CSS", "shadcn/ui", "SvelteKit", "SwiftUI", "Framer Motion"] },
   { key: "backend",     values: ["FastAPI", "Flask", ".NET", "Express", "Node.js", "Cloudflare Workers", "REST APIs", "microservices", "caching"] },
@@ -347,7 +347,7 @@ export const EDUCATION = {
   gpa: GPA,
   grad: GRAD,
   minor: MINOR,
-  detail: `Minor in ${MINOR} · GPA ${GPA} · Expected ${GRAD}`,
+  detail: `Minor in ${MINOR}\u00a0· GPA ${GPA}\u00a0· Expected ${GRAD}`,
   coursework: [
     "Algorithms & Models of Computation (CS/ECE 374)",
     "Computer Architecture (CS 233)",

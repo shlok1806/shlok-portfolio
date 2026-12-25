@@ -18,7 +18,7 @@ export function ProjectsOutput() {
     */
     <div className="space-y-[3px] px-1">
       {PROJECTS.map((p) => {
-        const desc = p.note ? `${p.tagline} · ${p.note}` : p.tagline;
+        const desc = p.note ? `${p.tagline}\u00a0· ${p.note}` : p.tagline;
         const cells = (
           <>
             <span className="w-[9ch] shrink-0 text-faint group-hover:text-inherit group-focus:text-inherit">{p.date}</span>

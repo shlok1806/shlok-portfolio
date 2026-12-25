@@ -78,7 +78,7 @@ export default function ResumePage() {
       <header>
         <h1 className="text-name font-bold text-neutral-950">{PROFILE.name}</h1>
         <p className="mt-2 text-neutral-600">
-          {PROFILE.role} · {PROFILE.location}
+          {PROFILE.role}&nbsp;· {PROFILE.location}
         </p>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {LINKS.map((l) => (
@@ -102,7 +102,7 @@ export default function ResumePage() {
           >
             Download PDF
           </a>
-          <span className="text-neutral-600"> · </span>
+          <span className="text-neutral-600">&nbsp;· </span>
           <a className={`${TARGET} text-blue-800 underline underline-offset-2`} href="/">
             Open the desktop version
           </a>
@@ -113,7 +113,7 @@ export default function ResumePage() {
         <div>
           <h3 className="font-bold text-neutral-950">{EDUCATION.degree}</h3>
           <p className="text-read tabular-nums text-neutral-600">
-            {EDUCATION.school} · {EDUCATION.period}
+            {EDUCATION.school}&nbsp;· {EDUCATION.period}
           </p>
           <p className="text-neutral-700">{EDUCATION.detail}</p>
           <p className="mt-2 text-neutral-600">
@@ -122,7 +122,7 @@ export default function ResumePage() {
           </p>
           <p className="mt-1 text-neutral-600">
             <span className="font-bold">Awards: </span>
-            {EDUCATION.awards.join(" · ")}
+            {EDUCATION.awards.join("\u00a0· ")}
           </p>
         </div>
       </Section>
@@ -136,7 +136,7 @@ export default function ResumePage() {
             </h3>
             <p className="text-read tabular-nums text-neutral-600">
               {role.period}
-              {role.location && ` · ${role.location}`}
+              {role.location && `\u00a0· ${role.location}`}
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {role.bullets.map((b, i) => (
@@ -166,10 +166,10 @@ export default function ResumePage() {
               {p.note && <span className="font-normal text-neutral-600"> ({p.note})</span>}
             </h3>
             <p className="text-read text-neutral-600">
-              {p.stackFull.join(" · ")}
+              {p.stackFull.join("\u00a0· ")}
               {p.demo && (
                 <>
-                  {" · "}
+                  {"\u00a0· "}
                   <a
                     className={`${INLINE} text-blue-800 underline underline-offset-2`}
                     href={p.demo.href}
@@ -193,7 +193,7 @@ export default function ResumePage() {
         <dl className="space-y-2">
           {SKILLS.map((row) => (
             <div key={row.key} className="sm:flex sm:gap-4">
-              <dt className="w-32 shrink-0 font-bold capitalize text-neutral-900">{row.key}</dt>
+              <dt className="w-32 shrink-0 font-bold capitalize text-neutral-900">{row.label ?? row.key}</dt>
               <dd className="text-neutral-700">{row.values.join(", ")}</dd>
             </div>
           ))}

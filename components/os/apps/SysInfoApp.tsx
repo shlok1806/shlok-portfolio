@@ -4,7 +4,7 @@ import { DocShell, Rule } from "./DocShell";
 
 const FACTS: [string, string][] = [
   ["Role", PROFILE.role],
-  ["School", "UIUC · CS + Economics"],
+  ["School", "UIUC\u00a0· CS + Economics"],
   ["GPA", EDUCATION.gpa],
   ["Graduation", EDUCATION.grad],
   ["Location", PROFILE.location],
