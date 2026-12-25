@@ -149,7 +149,7 @@ export const APPS: AppDef[] = [
     id: "education",
     title: "Education",
     icon: "book",
-    w: 680,
+    w: 780,
     h: 700,
     Component: EducationApp,
     inMenu: true,

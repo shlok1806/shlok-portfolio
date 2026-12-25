@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SKILLS, EDUCATION, LINKS, PROFILE } from "@/lib/content";
 import { event } from "@/lib/analytics";
+import { AsciiCornfield } from "../AsciiCornfield";
 import { CopyButton } from "../CopyButton";
 import { IlliniBanner } from "../IlliniBanner";
 import { DocShell, DocTitle, Rule } from "./DocShell";
@@ -36,18 +37,24 @@ export function EducationApp() {
   return (
     <DocShell status="Education">
       <IlliniBanner className="bevel-in mb-4 block h-[52px] w-auto" />
-      <DocTitle>{EDUCATION.degree}</DocTitle>
-      <p className="text-muted-foreground">{EDUCATION.school}</p>
-      <p className="text-faint">{EDUCATION.period}</p>
-      <Rule />
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-        <dt className="text-accent-ink">minor</dt>
-        <dd className="text-foreground">{EDUCATION.minor}</dd>
-        <dt className="text-accent-ink">gpa</dt>
-        <dd className="text-foreground">{EDUCATION.gpa}</dd>
-        <dt className="text-accent-ink">expected</dt>
-        <dd className="text-foreground">{EDUCATION.grad}</dd>
-      </dl>
+      {/* the field stands beside the degree, and above it where there is no room for both */}
+      <div className="flex flex-row-reverse flex-wrap items-start gap-x-6 gap-y-4">
+        <AsciiCornfield className="flex-1 basis-[260px]" />
+        <div className="flex-[999] basis-[300px]">
+          <DocTitle>{EDUCATION.degree}</DocTitle>
+          <p className="text-muted-foreground">{EDUCATION.school}</p>
+          <p className="text-faint">{EDUCATION.period}</p>
+          <Rule />
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+            <dt className="text-accent-ink">minor</dt>
+            <dd className="text-foreground">{EDUCATION.minor}</dd>
+            <dt className="text-accent-ink">gpa</dt>
+            <dd className="text-foreground">{EDUCATION.gpa}</dd>
+            <dt className="text-accent-ink">expected</dt>
+            <dd className="text-foreground">{EDUCATION.grad}</dd>
+          </dl>
+        </div>
+      </div>
       <p className="mt-4 text-accent-ink">coursework</p>
       <ul className="mt-1 space-y-1">
         {EDUCATION.coursework.map((c) => (
