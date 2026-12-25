@@ -87,6 +87,9 @@ Window lifecycle:
   to the terminal (`ls`, `cat`), and ids such as `sysinfo` and `top` stay as commands.
 - **A document is a `DocShell`.** `hooks/useWholeLines.ts` measures its `data-page`,
   and the terminal's, so that no line is cut in half when the window opens.
+  Its `scenery` (the cornfield in Education) lies over the foot of the page,
+  `--field-h` high and opaque: the page is padded by as much, and the cover for a
+  cut line stands on top of it. Text is never drawn over it.
   A button over 44 px is a card, and the strip never covers one. What was done, a line each, is `Points`; Experience is the model for the rest.
 - **The zoom outline moves by transforms only** (`ZoomOutline.tsx`). A box that
   changes its left, top, width or height counts as a layout shift.

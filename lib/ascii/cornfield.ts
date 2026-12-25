@@ -1,11 +1,13 @@
 /*
- * A cornfield at sunset on a grid of character cells, 5 wide by 8 high: half a
- * sun on the horizon, furrows that run to a vanishing point under it, and corn
- * that grows as it comes nearer. `ink` says what each cell belongs to, for its
- * color: sun, glow (the evening light), dirt, and of the corn the stalk (k),
+ * A cornfield at sunset along the foot of a window: the corn on a grid of
+ * character cells, 5 wide by 8 high, and the sky behind it dithered. `ink` says
+ * what each cell belongs to, for its color: dirt, and of the corn the stalk (k),
  * leaf, ear and the far rows (f).
  */
-type Ink = "s" | "g" | "d" | "k" | "l" | "e" | "f";
+type Ink = "d" | "k" | "l" | "e" | "f";
+
+/** how much of the field's height the tallest corn takes; the rest is sky */
+const REACH = 0.7;
 
 /** The same numbers for the same seed (mulberry32) */
 function random(seed: number) {
@@ -17,8 +19,17 @@ function random(seed: number) {
   };
 }
 
+/*
+ * Three depths, far to near: how far apart its stalks stand in columns, how
+ * high they are as a share of the reach, and how many rows up they are rooted.
+ */
+const LAYERS = [
+  { gap: [2, 3], tall: [0.3, 0.55], up: 3 },
+  { gap: [4, 7], tall: [0.5, 0.78], up: 1 },
+  { gap: [6, 10], tall: [0.75, 1], up: 0 },
+];
+
 export function cornfield(cols: number, rows: number, time: number, seed: number) {
-  const rand = random(seed);
   const text = Array.from({ length: rows }, () => Array<string>(cols).fill(" "));
   const ink = Array.from({ length: rows }, () => Array<string>(cols).fill(" "));
   const put = (x: number, y: number, c: string, of: Ink) => {
@@ -26,42 +37,7 @@ export function cornfield(cols: number, rows: number, time: number, seed: number
     text[y][x] = c;
     ink[y][x] = of;
   };
-  const horizon = Math.round(rows * 0.45);
-  const middle = (cols - 1) / 2;
-
-  // half a sun, round on 5 by 8 cells
-  const radius = cols * 0.19;
-  const high = radius * 0.72;
-  const half = (y: number) => {
-    const up = (horizon - y - 0.5) / high;
-    return up < 1 ? radius * Math.sqrt(1 - up * up) : -1;
-  };
-  for (let y = 0; y < horizon; y++) {
-    const low = horizon - 1 - y;
-    for (let x = 0; x < cols; x++) if (Math.abs(x - middle) <= half(y)) put(x, y, low < 2 ? "=" : "█", "s");
-  }
-
-  // the evening light: the horizon itself, and broken bands over it, shorter the higher they are
-  for (const [low, c, reach] of [[0, "_", 1], [2, "=", 0.8], [4, "-", 0.55], [7, "-", 0.3]] as const) {
-    const y = horizon - 1 - low;
-    const clear = Math.max(half(y), 0) + 1.5;
-    for (let x = 0; x < cols; ) {
-      const run = 3 + Math.floor(rand() * 7);
-      for (let end = x + run; x < end; x++) {
-        const out = Math.abs(x - middle);
-        if (y >= 0 && out > clear && out <= (cols / 2) * reach + clear) put(x, y, c, "g");
-      }
-      x += low === 0 ? 0 : 1 + Math.floor(rand() * 4);
-    }
-  }
-
-  // the furrows, between the rows of corn
-  const lane = cols * 0.36;
-  const depth = rows - 1 - horizon;
-  for (let y = horizon; y < rows; y++) {
-    const near = (y - horizon + 1) / depth;
-    for (let k = -2.5; k <= 2.5; k += 1) put(Math.round(middle + k * lane * near), y, ".", "d");
-  }
+  const reach = Math.floor(rows * REACH);
 
   /** One stalk: its root, how many rows high, and which way its first leaf goes */
   const stalk = (x: number, root: number, tall: number, side: number, phase: number) => {
@@ -69,11 +45,11 @@ export function cornfield(cols: number, rows: number, time: number, seed: number
     // the wind pushes the upper part a column downwind and lets it back; the lower third holds
     const gust = Math.sin(time * 1.6 + phase);
     const at = (y: number) => x + (gust * Math.max(0, ((root - y) / tall - 1 / 3) * 1.5) > 0.35 ? 1 : 0);
-    if (tall <= 3) {
-      for (let y = top; y <= root; y++) put(at(y), y, y === top && tall > 1 ? "'" : "|", "f");
+    if (tall <= 5) {
+      for (let y = top; y <= root; y++) put(at(y), y, y === top ? "'" : "|", "f");
       return;
     }
-    const long = tall >= rows * 0.45 ? 5 : tall >= 8 ? 3 : 1;
+    const long = tall >= 13 ? 5 : tall >= 8 ? 3 : 1;
     for (let y = top + 1; y <= root; y++) put(at(y), y, "|", "k");
     const flower = long === 5 ? "e" : "l";
     put(at(top), top, "|", flower);
@@ -91,35 +67,58 @@ export function cornfield(cols: number, rows: number, time: number, seed: number
         if (long === 5) put(out(long + 1), y + 1, fore, "l");
       }
     }
-    // cobs, in the crook of the stalk
+    // a cob or two, in the crook of the stalk
     if (tall >= 8) {
-      const big = tall >= rows * 0.45;
-      (big ? [0.42, 0.66] : [0.55]).forEach((part, i) => {
+      (long === 5 ? [0.4, 0.66] : [0.5]).forEach((part, i) => {
         const s = i % 2 ? side : -side;
         const y = top + Math.round(tall * part);
-        (big ? ["^", "H", "v"] : ["^", "v"]).forEach((c, n) => put(at(y + n) + s, y + n, c, "e"));
+        const cob = long === 5 ? ["^", "H", "v"] : ["^", "v"];
+        cob.forEach((c, n) => put(at(y + n) + s, y + n, c, "e"));
+        // its husk, back down to the stalk
+        put(at(y + cob.length) + s, y + cob.length, s > 0 ? "/" : "\\", "l");
       });
     }
   };
 
-  // far to near, so that the near stalks cover the far ones
-  // none of it stands above the horizon, so the sun is whole
-  for (const z of [9, 6, 4, 2.7, 1.8]) {
-    for (let k = 1; k <= 6; k++) {
-      for (const side of [-1, 1]) {
-        const x = Math.round(middle + (side * k * lane) / z + (rand() - 0.5));
-        const tall = Math.max(1, Math.floor((depth * (0.85 + rand() * 0.15)) / z));
-        const phase = rand() * 6.28;
-        if (x >= -1 && x <= cols) stalk(x, horizon + Math.round(depth / z), tall, side, phase);
-      }
-    }
+  // furrows: drawn column by column, so that a wider field only adds to them
+  const soil = random(seed);
+  for (let x = 0; x < cols; x++) {
+    for (let y = rows - 3; y < rows; y++) if (soil() < 0.18) put(x, y, ".", "d");
   }
-  // the front row: two big stalks a side, with air between them
-  for (const [out, size] of [[0.27, 0.56], [0.43, 0.72]]) {
-    for (const side of [-1, 1]) {
-      stalk(Math.round(middle + side * out * cols), rows - 1, Math.round(rows * (size + rand() * 0.06)), side, rand() * 6.28);
+  // each depth has its own numbers, taken left to right, so that a wider field only adds stalks
+  LAYERS.forEach(({ gap, tall, up }, depth) => {
+    const rand = random(seed + 1 + depth);
+    const between = ([from, to]: number[]) => from + rand() * (to - from);
+    for (let x = Math.floor(between([0, gap[0]])); x < cols + 8; x += Math.round(between(gap))) {
+      const high = Math.max(2, Math.floor(reach * between(tall)));
+      stalk(x, rows - 1 - up, Math.min(high, reach - up), rand() < 0.5 ? -1 : 1, rand() * 6.28);
     }
-  }
+  });
 
   return { text: text.map((r) => r.join("")), ink: ink.map((r) => r.join("")) };
+}
+
+/** What a dot of the sky is painted with: nothing, the page's own color, three skies down to the horizon, the sun, the soil */
+export const SKY = { clear: 0, page: 1, high: 2, mid: 3, low: 4, sun: 5, soil: 6 } as const;
+
+/* how far down the field each step from clear to the deepest sky is reached */
+const STOPS = [0.02, 0.2, 0.42, 0.62, 0.86];
+const HORIZON = 0.9;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** The dot at (x, y) of a sky `width` by `height` dots: an ordered dither between the steps, so that there is no line */
+export function backdrop(x: number, y: number, width: number, height: number): number {
+  const down = (y + 0.5) / height;
+  if (down >= HORIZON) return SKY.soil;
+  // half a sun on the horizon, striped toward its foot
+  const radius = height * 0.38;
+  const dx = x + 0.5 - width / 2;
+  const dy = y + 0.5 - height * HORIZON;
+  if (dx * dx + dy * dy < radius * radius && !(dy > -radius * 0.45 && (y & 3) === 0)) return SKY.sun;
+  let step = 0;
+  while (step < STOPS.length - 1 && down > STOPS[step + 1]) step++;
+  if (down <= STOPS[0]) return SKY.clear;
+  if (step === STOPS.length - 1) return SKY.low;
+  const part = (down - STOPS[step]) / (STOPS[step + 1] - STOPS[step]);
+  return part * 16 > BAYER[(y & 3) * 4 + (x & 3)] ? step + 1 : step;
 }

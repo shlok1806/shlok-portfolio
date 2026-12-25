@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { SKILLS, EDUCATION, LINKS, PROFILE } from "@/lib/content";
 import { event } from "@/lib/analytics";
-import { AsciiCornfield } from "../AsciiCornfield";
 import { CopyButton } from "../CopyButton";
+import { CornField } from "../CornField";
 import { IlliniBanner } from "../IlliniBanner";
 import { DocShell, DocTitle, Rule } from "./DocShell";
 
@@ -35,45 +35,42 @@ export function SkillsApp() {
 
 export function EducationApp() {
   return (
-    <DocShell status="Education">
+    <DocShell status="Education" scenery={<CornField />}>
       <IlliniBanner className="bevel-in mb-4 block h-[52px] w-auto" />
-      {/* the field stands beside the degree, and above it where there is no room for both */}
-      <div className="flex flex-row-reverse flex-wrap items-start gap-x-6 gap-y-4">
-        <AsciiCornfield className="flex-1 basis-[260px]" />
-        <div className="flex-[999] basis-[300px]">
-          <DocTitle>{EDUCATION.degree}</DocTitle>
-          <p className="text-muted-foreground">{EDUCATION.school}</p>
-          <p className="text-faint">{EDUCATION.period}</p>
-          <Rule />
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-            <dt className="text-accent-ink">minor</dt>
-            <dd className="text-foreground">{EDUCATION.minor}</dd>
-            <dt className="text-accent-ink">gpa</dt>
-            <dd className="text-foreground">{EDUCATION.gpa}</dd>
-            <dt className="text-accent-ink">expected</dt>
-            <dd className="text-foreground">{EDUCATION.grad}</dd>
-          </dl>
-        </div>
+      <DocTitle>{EDUCATION.degree}</DocTitle>
+      <p className="text-muted-foreground">{EDUCATION.school}</p>
+      <p className="text-faint">{EDUCATION.period}</p>
+      <Rule />
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+        <dt className="text-accent-ink">minor</dt>
+        <dd className="text-foreground">{EDUCATION.minor}</dd>
+        <dt className="text-accent-ink">gpa</dt>
+        <dd className="text-foreground">{EDUCATION.gpa}</dd>
+        <dt className="text-accent-ink">expected</dt>
+        <dd className="text-foreground">{EDUCATION.grad}</dd>
+      </dl>
+      {/* side by side where there is room for both, so that the field keeps its own */}
+      <div className="mt-4 flex max-w-3xl flex-wrap gap-x-8 gap-y-4">
+        <List name="coursework" items={EDUCATION.coursework} className="flex-[999] basis-[380px]" />
+        <List name="awards" items={EDUCATION.awards} className="flex-1 basis-[290px]" />
       </div>
-      <p className="mt-4 text-accent-ink">coursework</p>
-      <ul className="mt-1 space-y-1">
-        {EDUCATION.coursework.map((c) => (
-          <li key={c} className="flex gap-2">
-            <span aria-hidden className="text-faint">-</span>
-            <span className="text-foreground">{c}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-accent-ink">awards</p>
-      <ul className="mt-1 space-y-1">
-        {EDUCATION.awards.map((a) => (
-          <li key={a} className="flex gap-2">
-            <span aria-hidden className="text-faint">-</span>
-            <span className="text-foreground">{a}</span>
-          </li>
-        ))}
-      </ul>
     </DocShell>
+  );
+}
+
+function List({ name, items, className }: { name: string; items: readonly string[]; className: string }) {
+  return (
+    <div className={className}>
+      <p className="text-accent-ink">{name}</p>
+      <ul className="mt-1 space-y-1">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span aria-hidden className="text-faint">-</span>
+            <span className="text-foreground">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
