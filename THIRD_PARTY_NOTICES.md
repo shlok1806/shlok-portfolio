@@ -51,6 +51,16 @@ The PR that adds an adapted file adds its row here.
 | `components/os/applets/Tray.tsx` | `components/widgets/battery-face-widget.tsx`, `wifi-toggle-widget.tsx` |
 | `components/os/apps/ScreenFrame.tsx` | `components/mockups/laptop-mockup-card.tsx`, `phone-mockup-card.tsx` |
 
+## Fonts
+
+Both fonts are in `app/fonts`, under the SIL Open Font License 1.1. The license
+text of each is beside it.
+
+| Font | Copyright | License |
+| --- | --- | --- |
+| Atkinson Hyperlegible | 2020 Braille Institute of America, Inc. | `app/fonts/atkinsonhyperlegible-OFL.txt` |
+| Overpass Mono | 2021 The Overpass Project Authors | `app/fonts/overpassmono-OFL.txt` |
+
 ## 2048
 
 The rules of the 2048 game in `lib/games/g2048.ts` are adapted from
@@ -155,13 +165,3 @@ SOFTWARE.
 | In this repo | Source in taniarascia/memory |
 | --- | --- |
 | `lib/games/memory.ts` | `js/script.babel.js` |
-
-## Fonts
-
-Both fonts are in `app/fonts`, under the SIL Open Font License 1.1. The license
-text of each is beside it.
-
-| Font | Copyright | License |
-| --- | --- | --- |
-| Atkinson Hyperlegible | 2020 Braille Institute of America, Inc. | `app/fonts/atkinsonhyperlegible-OFL.txt` |
-| Overpass Mono | 2021 The Overpass Project Authors | `app/fonts/overpassmono-OFL.txt` |
