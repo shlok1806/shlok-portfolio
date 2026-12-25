@@ -482,7 +482,7 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     const glass = measureGlass(screenMesh!, holder);
     boxUv(glass.tips, 160 / s);
     // behind the glass, so nothing of the room shows through the hole it sits in
-    screenMesh!.material = new THREE.MeshBasicMaterial({ color: "#050505" });
+    screenMesh!.material = new THREE.MeshBasicMaterial({ color: "#050505", polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 });
     // The power socket: low in the right side of the case, toward the back, the way the real one sits
     holder.updateWorldMatrix(true, true);
     const b = new THREE.Box3().setFromObject(body);
