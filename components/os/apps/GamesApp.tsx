@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { tapToOpen } from "@/lib/os/tapToOpen";
-import { GAMES, gameById } from "@/lib/games/registry";
+import { GAMES, gameById, loadGame } from "@/lib/games/registry";
 import { readBest, subscribeScores } from "@/lib/games/scores";
+import type { GameDef, GameEntry } from "@/lib/games/types";
 import type { AppProps } from "@/lib/os/types";
 import { DocShell } from "./DocShell";
 import { GameFrame } from "./GameFrame";
@@ -73,5 +74,21 @@ export function GameApp({ arg }: AppProps) {
   if (!game) {
     return <DocShell status="not found">{arg}: No such game</DocShell>;
   }
-  return <GameFrame def={game} />;
+  return <LoadedGame key={game.id} entry={game} />;
+}
+
+/** Fetches the cabinet's code, then hands it to the frame. */
+function LoadedGame({ entry }: { entry: GameEntry }) {
+  const [def, setDef] = useState<GameDef | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadGame(entry).then(setDef, (error: Error) => {
+      console.error(error);
+      setFailed(error.message);
+    });
+  }, [entry]);
+
+  if (failed) return <DocShell status="not loaded">Could not load {entry.title}: {failed}</DocShell>;
+  return def ? <GameFrame def={def} /> : <DocShell status="loading">Loading {entry.title}...</DocShell>;
 }

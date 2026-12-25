@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canMove,
-  G2048,
+  create,
   move,
   newGame,
   slide,
@@ -451,7 +451,7 @@ describe("slide and pop", () => {
       const rand = seeded(700 + seed);
       vi.spyOn(Math, "random").mockImplementation(rand);
       setMatchMedia(false);
-      const game = G2048.create();
+      const game = create();
       for (let i = 0; i < 60 && !game.over; i++) {
         const dir = DIRS[Math.floor(rand() * 4)];
         const axis = dir === "left" || dir === "right" ? "x" : "y";
@@ -510,7 +510,7 @@ describe("slide and pop", () => {
 
   it("does not animate with reduced motion", () => {
     vi.spyOn(Math, "random").mockImplementation(seeded(800));
-    const game = G2048.create();
+    const game = create();
     for (let i = 0; i < 40; i++) {
       press(game, [DIRS[i % 4]]);
       const first = drawnTiles(game);
@@ -528,7 +528,7 @@ describe("undo restores the exact board and score", () => {
   it("B goes back one move exactly, and a second B in a row does nothing", () => {
     for (let seed = 0; seed < 20; seed++) {
       vi.spyOn(Math, "random").mockImplementation(seeded(100 + seed));
-      const game = G2048.create();
+      const game = create();
       const before = { score: game.score, hud: game.hud, frame: paint(game) };
 
       // a direction the random start can move in; an ineffective move must
@@ -564,7 +564,7 @@ describe("undo restores the exact board and score", () => {
 
   it("undo after every move returns the exact frame and score from before it", () => {
     vi.spyOn(Math, "random").mockImplementation(seeded(42));
-    const game = G2048.create();
+    const game = create();
     let undos = 0;
     for (let i = 0; i < 300 && !game.over; i++) {
       const dir = DIRS[Math.floor(seeded(500 + i)() * 4)];
@@ -588,7 +588,7 @@ describe("undo restores the exact board and score", () => {
 
   it("undo on a fresh game does nothing", () => {
     vi.spyOn(Math, "random").mockImplementation(seeded(12));
-    const game = G2048.create();
+    const game = create();
     const before = { score: game.score, hud: game.hud, frame: paint(game) };
     press(game, ["b"]);
     expect(game.score).toBe(before.score);
@@ -670,7 +670,7 @@ describe("the cabinet", () => {
   });
 
   it("ends with \"You won\" only when a 2048 tile is on the board", () => {
-    const game = G2048.create();
+    const game = create();
     const end = (top: number) => {
       const board = [[top, 4, 2, 4], [4, 2, 4, 2], [2, 4, 2, 4], [4, 2, 4, 2]];
       Object.assign(game, { state: { board, score: 0, over: true } });

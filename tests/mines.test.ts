@@ -7,10 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cellAt,
   chord,
+  create,
   COLS,
   flag,
   MINES,
-  MINES_GAME,
   neighbours,
   newBoard,
   open,
@@ -18,6 +18,7 @@ import {
   type Board,
   type MinesGame,
 } from "@/lib/games/mines";
+import { gameById } from "@/lib/games/registry";
 import type { Btn, GameInput } from "@/lib/games/types";
 
 const N = 81;
@@ -66,8 +67,8 @@ function started(seed: number): { b: Board; rand: () => number } {
 }
 
 describe("the board", () => {
-  it("is 9 by 9 with 10 mines, all covered, none laid until the first open", () => {
-    expect([COLS, ROWS, MINES]).toEqual([9, 9, 10]);
+  it("is 9 by 9 with 8 mines, all covered, none laid until the first open", () => {
+    expect([COLS, ROWS, MINES]).toEqual([9, 9, 8]);
     const b = newBoard();
     expect([b.mine.length, total(b.mine), total(b.open), total(b.flag), b.status]).toEqual([N, 0, 0, 0, "ready"]);
   });
@@ -76,13 +77,12 @@ describe("the board", () => {
     for (const i of ALL) expect([...neighbours(i)].sort((a, c) => a - c)).toEqual(around(i));
   });
 
-  it("the first open lays exactly 10 mines and is never one of them", () => {
+  it("the first open lays 8 mines, none on the cell or next to it, so it opens an area", () => {
     for (let seed = 0; seed < 30; seed++) {
       for (const i of ALL) {
         const b = open(newBoard(), i, seeded(seed * 100 + i));
-        expect(total(b.mine)).toBe(10);
-        expect(b.mine[i]).toBe(false);
-        expect(b.open[i]).toBe(true);
+        expect(total(b.mine)).toBe(8);
+        for (const j of [i, ...around(i)]) expect([b.mine[j], b.open[j]]).toEqual([false, true]);
       }
     }
   });
@@ -208,7 +208,7 @@ const input = (...keys: Btn[]): GameInput => ({ held: (b) => keys.includes(b), p
 
 function cabinet(seed: number) {
   vi.spyOn(Math, "random").mockImplementation(seeded(seed));
-  const game = MINES_GAME.create() as MinesGame;
+  const game = create() as MinesGame;
   const step = (dt = 1 / 60, ...keys: Btn[]) => game.update(dt, input(...keys), () => {});
   const tap = (i: number, asFlag = false) => {
     game.tap(...centre(i), asFlag);
@@ -221,7 +221,9 @@ describe("the cabinet", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("is the mines game, 136 units square", () => {
-    expect([MINES_GAME.id, MINES_GAME.title, MINES_GAME.w, MINES_GAME.h]).toEqual(["mines", "mines", 136, 136]);
+    const def = gameById("mines")!;
+    expect(def.blurb).toContain("eight mines");
+    expect([def.id, def.title, def.w, def.h]).toEqual(["mines", "mines", 136, 136]);
   });
 
   it("cellAt maps every point of the field to the cell under it", () => {
@@ -232,16 +234,16 @@ describe("the cabinet", () => {
 
   it("a tap opens, a flag tap flags, and the state line counts mines less flags", () => {
     const { game, tap } = cabinet(1);
-    expect(game.hud).toBe("left 10");
+    expect(game.hud).toBe("left 8");
     tap(40);
     expect(game.board.open[40]).toBe(true);
     const covered = ALL.find((i) => !game.board.open[i])!;
     tap(covered, true);
-    expect([game.board.flag[covered], game.hud]).toEqual([true, "left 9"]);
+    expect([game.board.flag[covered], game.hud]).toEqual([true, "left 7"]);
     tap(covered);
     expect(game.board.open[covered]).toBe(false);
     tap(covered, true);
-    expect([game.board.flag[covered], game.hud]).toEqual([false, "left 10"]);
+    expect([game.board.flag[covered], game.hud]).toEqual([false, "left 8"]);
   });
 
   it("arrows move a cursor that stays on the board, A opens under it and B flags", () => {
@@ -306,7 +308,7 @@ describe("the cabinet", () => {
         step(0.001, "a");
       }
       wins++;
-      expect([game.over, game.score]).toEqual([true, 71 + 999 - 30]);
+      expect([game.over, game.score]).toEqual([true, 73 + 999 - 30]);
     }
     expect(wins).toBeGreaterThan(0);
   });
@@ -321,8 +323,8 @@ describe("the cabinet", () => {
         expect([game.over, game.score]).toEqual([false, total(game.board.open)]);
         tap(ALL.find((i) => !game.board.open[i] && !game.board.mine[i])!);
       }
-      // 71 safe cells, and 999 less the whole seconds since the first open
-      expect([game.over, game.score, game.endLine]).toEqual([true, 71 + 999 - 30, "You won"]);
+      // 73 safe cells, and 999 less the whole seconds since the first open
+      expect([game.over, game.score, game.endLine]).toEqual([true, 73 + 999 - 30, "You won"]);
     }
     const { game, tap } = cabinet(99);
     tap(40);

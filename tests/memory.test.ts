@@ -6,8 +6,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CARDS, cellAt, cover, deal, MEMORY, turn, type MemoryGame, type Table } from "@/lib/games/memory";
-import { GAMES } from "@/lib/games/registry";
+import { CARDS, cellAt, cover, create, deal, preload, turn, type MemoryGame, type Table } from "@/lib/games/memory";
+import { gameById, GAMES } from "@/lib/games/registry";
 import { readBest, writeBest } from "@/lib/games/scores";
 import type { Btn, GameInput, Palette } from "@/lib/games/types";
 
@@ -132,7 +132,7 @@ function drawn(game: MemoryGame) {
 
 function cabinet(seed: number) {
   vi.spyOn(Math, "random").mockImplementation(seeded(seed));
-  const game = MEMORY.create() as MemoryGame;
+  const game = create() as MemoryGame;
   const sounds: string[] = [];
   const step = (dt = 0.001, ...keys: Btn[]) => game.update(dt, input(...keys), (s) => sounds.push(s));
   const tap = (i: number) => {
@@ -144,15 +144,16 @@ function cabinet(seed: number) {
 
 describe("the cabinet", () => {
   it("is the memory game in the place of snake, 4 by 3, where fewer tries is better", () => {
-    expect(GAMES.map((g) => g.id)).toEqual(["memory", "2048", "flappy", "breakout", "mines"]);
+    expect(GAMES.map((g) => g.id)).toEqual(["memory", "2048", "tower", "solitaire", "mines"]);
+    const MEMORY = gameById("memory")!;
     expect([MEMORY.w, MEMORY.h, MEMORY.lowest, MEMORY.turns, MEMORY.pad]).toEqual([248, 186, true, true, "none"]);
   });
 
   it("asks for no picture until the game is opened, not even to draw its face-down table", () => {
     images = [];
-    expect(drawn(MEMORY.create() as MemoryGame)).toEqual([]);
+    expect(drawn(create() as MemoryGame)).toEqual([]);
     expect(images).toEqual([]);
-    MEMORY.preload!();
+    preload();
     expect(images.map((i) => i.src).sort()).toEqual(CARDS.map((c) => c.src).sort());
   });
 

@@ -78,7 +78,8 @@ Window lifecycle:
 
 - **`lib/os/freeSpot.ts` places a new window:** in a spot of its own, else inside
   the window in front when it is small enough, else over the whole of what is
-  under it, so it can be larger than its size in `APPS`.
+  under it, so it can be larger than its size in `APPS`. A game marked `snug`
+  (tower, solitaire) gets a window shaped to its board instead (`boardSpot`).
 - **On a phone a window fills the screen, unless its app has a `card`:** then it is
   a card of at most that height over the photo. Only the terminal has one.
 - **A window has one name,** its `title` in `APPS`: icon, title bar, menu, bar, search,
