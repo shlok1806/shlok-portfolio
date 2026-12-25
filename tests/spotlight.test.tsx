@@ -179,9 +179,9 @@ describe("Spotlight", () => {
   it("runs a result when clicked", () => {
     const onRun = vi.fn();
     render(<Spotlight items={items} touch={false} onRun={onRun} onClose={() => {}} />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "snake" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "memory" } });
     fireEvent.click(screen.getAllByRole("option")[0]);
-    expect(onRun.mock.calls[0][0]).toMatchObject({ kind: "game", id: "snake" });
+    expect(onRun.mock.calls[0][0]).toMatchObject({ kind: "game", id: "memory" });
   });
 
   it("gives focus back to the prompt it was opened from when it closes", () => {
