@@ -51,6 +51,14 @@ The PR that adds an adapted file adds its row here.
 | `components/os/applets/Tray.tsx` | `components/widgets/battery-face-widget.tsx`, `wifi-toggle-widget.tsx` |
 | `components/os/apps/ScreenFrame.tsx` | `components/mockups/laptop-mockup-card.tsx`, `phone-mockup-card.tsx` |
 
+## Models
+
+Macintosh Classic by Charlie, CC-BY 3.0, modified. From
+[Poly Pizza](https://poly.pizza/m/goeJLARWbs), licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The file is
+`public/boot/macintosh.glb`; the intro hides its desk set and changes its
+materials, shading and screen as it draws it.
+
 ## Fonts
 
 Both fonts are in `app/fonts`, under the SIL Open Font License 1.1. The license

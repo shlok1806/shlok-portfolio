@@ -2,11 +2,11 @@ import { gsap } from "gsap";
 
 /**
  * The boot's performance, as numbers: where the power plug is, how the
- * console reacts when it goes in, and where the camera stands at every
+ * Macintosh reacts when it goes in, and where the camera stands at every
  * moment. The scene reads a Pose each frame and applies it; nothing here knows
  * about three.js, so the timing can be tested without a GPU.
  *
- * The story: a dark console sits under a spotlight. A power cord snakes in
+ * The story: a dark Macintosh sits under a spotlight. A power cord snakes in
  * across the floor, lines its plug up with the socket in the side of the case
  * and pushes it home. A spark, a jolt through the case, the tube flickers and
  * comes up, the camera swings round to face it and goes in through the glass.
