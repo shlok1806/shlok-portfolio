@@ -120,8 +120,14 @@ function measureGlass(mesh: THREE.Mesh, root: THREE.Object3D): Glass {
   const half = (sign: number) => pts.filter((p) => Math.sign(along(p, up)) === sign).sort((a, b) => a.x - b.x);
   const [tl, ta, tr] = half(1);
   const [bl, ba, br] = half(-1);
-  const tips = new THREE.BufferGeometry().setFromPoints([tl, tr, ta, bl, ba, br]);
-  tips.computeVertexNormals();
+  // brought up to the glass plane, clear of the screen behind them, each apex a little past it so no seam opens
+  const flat = [tl, tr, ta.clone().addScaledVector(up, 0.002), bl, ba.clone().addScaledVector(up, -0.002), br].map((p) =>
+    p.clone().addScaledVector(normal, center.clone().sub(p).dot(normal)),
+  );
+  const tips = new THREE.BufferGeometry().setFromPoints(flat);
+  // Shaded as the slope of the bezel each one carries on, the upper then the lower
+  const slopes = [[0, -0.13, 0.99], [0, 0.55, 0.84]].flatMap((n) => [...n, ...n, ...n]);
+  tips.setAttribute("normal", new THREE.Float32BufferAttribute(slopes, 3));
   return { center, normal, up, width, tips, height: 2 * Math.min(Math.max(...corners), -Math.min(...corners)) };
 }
 
@@ -198,6 +204,40 @@ function grain(): THREE.DataTexture {
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
+}
+
+/** Neighbouring triangles closer in direction than this are one panel of the case; the model's real edges turn more */
+const PANEL_EDGE = THREE.MathUtils.degToRad(20);
+
+/** One shade to a panel: every corner in it takes the panel's mean direction, so a panel that is not quite flat does not show its triangles */
+function shadeByPanel(source: THREE.BufferGeometry) {
+  const geometry = source.toNonIndexed();
+  const at = geometry.getAttribute("position");
+  const faces = Array.from({ length: at.count / 3 }, (_, f) => {
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(at, f * 3 + k));
+    // as long as the face is large, so a sliver barely turns its panel
+    return { corners: [a, b, c], area: b.clone().sub(a).cross(c.clone().sub(a)) };
+  });
+  const panel = faces.map((_, f) => f);
+  const root = (f: number): number => (panel[f] === f ? f : (panel[f] = root(panel[f])));
+  const edges = new Map<string, number>();
+  faces.forEach((face, f) => {
+    face.corners.forEach((a, k) => {
+      const edge = [a, face.corners[(k + 1) % 3]].map((v) => v.toArray().join()).sort().join("|");
+      const other = edges.get(edge);
+      if (other === undefined) edges.set(edge, f);
+      else if (faces[other].area.angleTo(face.area) < PANEL_EDGE) panel[root(f)] = root(other);
+    });
+  });
+  const mean = faces.map(() => new THREE.Vector3());
+  faces.forEach((face, f) => mean[root(f)].add(face.area));
+  const normals = new Float32Array(at.count * 3);
+  faces.forEach((_, f) => {
+    const n = mean[root(f)].clone().normalize();
+    for (let k = 0; k < 3; k++) n.toArray(normals, (f * 3 + k) * 3);
+  });
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  return geometry;
 }
 
 /** Lays a texture over each face from whichever side it looks to, at the same size everywhere */
@@ -381,7 +421,7 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
   useEffect(() => {
     const sky = studio();
     scene.environment = sky;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.7;
     return () => {
       scene.environment = null;
       sky.dispose();
@@ -416,8 +456,10 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat.name === SCREEN_MATERIAL) screenMesh = mesh;
         // The model's own colors, as moulded plastic: a soft sheen over a matte body
-        mesh.geometry = mesh.geometry.clone();
-        boxUv(mesh.geometry, 160);
+        if (mesh !== screenMesh) {
+          mesh.geometry = shadeByPanel(mesh.geometry);
+          boxUv(mesh.geometry, 160);
+        }
         const plastic = new THREE.MeshPhysicalMaterial({
           color: mat.color,
           roughness: 0.6,
@@ -425,7 +467,6 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
           bumpScale: 0.6,
           clearcoat: 0.15,
           clearcoatRoughness: 0.4,
-          flatShading: true,
         });
         mesh.material = plastic;
         if (mat.name === BEZEL_MATERIAL) bezel = plastic;
@@ -439,7 +480,9 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     const holder = new THREE.Group();
     holder.add(m);
     const glass = measureGlass(screenMesh!, holder);
-    screenMesh!.visible = false;
+    boxUv(glass.tips, 160 / s);
+    // behind the glass, so nothing of the room shows through the hole it sits in
+    screenMesh!.material = new THREE.MeshBasicMaterial({ color: "#050505" });
     // The power socket: low in the right side of the case, toward the back, the way the real one sits
     holder.updateWorldMatrix(true, true);
     const b = new THREE.Box3().setFromObject(body);
@@ -618,11 +661,11 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
     <>
       <primitive attach="background" object={backdrop} />
       {/* A soft warm key, a neutral fill and a thin edge from behind in the sweep's color */}
-      <hemisphereLight args={["#f4f6ff", "#6b5d4c", 0.45]} />
+      <hemisphereLight args={["#f4f6ff", "#918a82", 1.45]} />
       <directionalLight
         position={[-1.7, 2.9, 2.4]}
-        intensity={2.8}
-        color="#fff0da"
+        intensity={3.3}
+        color="#fff3e2"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-2}
@@ -638,6 +681,7 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
       <directionalLight position={[1.2, 2.4, -3]} intensity={1.3} color={look.rim} />
 
       <group ref={rig}>
+        <primitive object={reflection} />
         <group ref={tilt}>
           <group ref={body}>
             <primitive object={model} />
@@ -689,7 +733,6 @@ export function Stage({ freeze, night, onReady, onArrive, gltfScene, desktop }: 
       </mesh>
       <pointLight ref={sparkLight} color="#ffd98a" intensity={0} distance={0.7} decay={2} />
 
-      <primitive object={reflection} />
       {/* The floor is the sweep itself: only the shade on it is drawn, darkest where the case touches, and the screen's light in front */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} scale={[1.5, 1.2, 1]}>
         <planeGeometry args={[1, 1]} />
