@@ -3,11 +3,7 @@
 import { useCallback, useRef } from "react";
 import { PixelIcon, type IconName } from "@/lib/os/icons";
 import { readSafeArea, type Insets } from "@/lib/os/safeArea";
-
-export interface IconPos {
-  x: number;
-  y: number;
-}
+import type { IconPos } from "@/lib/os/iconLayout";
 
 interface Props {
   id: string;
@@ -20,13 +16,14 @@ interface Props {
   panelHeight: number;
   onSelect: () => void;
   onLaunch: () => void;
-  onMove: (pos: IconPos) => void;
+  /** takes a drop and returns where the icon came to rest */
+  onMove: (pos: IconPos) => IconPos;
 }
 
 const DRAG_THRESHOLD = 4;
 /* Two columns of these fit a 320px phone */
 export const ICON_W = 136;
-export const ICON_H = 98;
+export const ICON_H = 100;
 /** vertical pitch of the default grid */
 export const ICON_PITCH = 106;
 /** height one more line of label adds: the note step's line */
@@ -103,10 +100,11 @@ export function DesktopIcon({
     const maxY = window.innerHeight - panelHeight - ICON_H;
     const x = Math.min(Math.max(Math.round(parseFloat(el.style.left) / SNAP) * SNAP, left), Math.max(left, maxX));
     const y = Math.min(Math.max(Math.round(parseFloat(el.style.top) / SNAP) * SNAP, top), Math.max(top, maxY));
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    const spot = onMove({ x, y });
+    // Set here too: React leaves the style alone when the spot is the one it last drew
+    el.style.left = `${spot.x}px`;
+    el.style.top = `${spot.y}px`;
     el.style.animation = "icon-settle 80ms steps(2)";
-    onMove({ x, y });
   }, [onMove, panelHeight]);
 
   const start = useCallback(

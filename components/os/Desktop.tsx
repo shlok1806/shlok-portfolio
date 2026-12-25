@@ -22,6 +22,7 @@ import { LINKS, PROJECTS } from "@/lib/content";
 import { GAMES } from "@/lib/games/registry";
 import { notify } from "@/lib/os/notify";
 import { NO_REACH, cornerReach } from "@/lib/os/cornerReach";
+import { layoutIcons, nearestFree, type IconPos } from "@/lib/os/iconLayout";
 import { freeSpot } from "@/lib/os/freeSpot";
 import { copyText } from "@/lib/os/clipboard";
 import { saveFile } from "@/lib/os/download";
@@ -31,7 +32,7 @@ import { WALLPAPERS, shownWallpaper, wallpaperStyle } from "@/lib/os/wallpapers"
 import { Spotlight } from "./Spotlight";
 import { NOTICE_REACH, NotificationTray } from "./Notifications";
 import { MacBoot, type BootEnd } from "./MacBoot";
-import { DesktopIcon, ICON_H, ICON_PITCH, ICON_W, LABEL_LINE_H, labelLines, type IconPos } from "./DesktopIcon";
+import { DesktopIcon, ICON_H, ICON_PITCH, ICON_W, LABEL_LINE_H, labelLines } from "./DesktopIcon";
 import { RootMenu } from "./RootMenu";
 import { Screensaver } from "./Screensaver";
 import { Window } from "./Window";
@@ -104,21 +105,9 @@ export function Desktop() {
         }
       }
       setIconPos(clean);
-    } catch {
-      /* storage blocked or corrupt - defaults are fine */
+    } catch (e) {
+      console.warn("saved desktop not read: storage is blocked or corrupt", e);
     }
-  }, []);
-
-  const moveIcon = useCallback((id: string, pos: IconPos) => {
-    setIconPos((prev) => {
-      const next = { ...prev, [id]: pos };
-      try {
-        localStorage.setItem("os-icons", JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
   }, []);
 
   const chooseWallpaper = useCallback((id: string) => {
@@ -462,45 +451,62 @@ export function Desktop() {
   }, [viewport, labelExtra, PANEL_H, safe]);
 
   /*
-   * Where an icon actually goes.
-   *
-   * The saved position is the visitor's intent and is left alone; what gets
-   * clamped is where it is drawn, so a layout arranged on a large monitor
-   * survives a visit on a phone instead of being flattened - or, worse, left
-   * hanging off the edge of a desktop that cannot scroll.
+   * Where each icon is drawn (lib/os/iconLayout.ts). What is saved is the
+   * visitor's intent and is left alone, so a layout arranged on a large monitor
+   * survives a visit on a phone.
    */
-  const placeIcon = useCallback(
-    (id: string, i: number): IconPos => {
-      /*
-       * Default layout: columns down the left, filled top to bottom the way an
-       * X11 desktop fills them, but balanced rather than packed.
-       *
-       * Packing each column to the height of the screen and letting the rest
-       * spill left one icon stranded on its own in a second column on a phone,
-       * which reads as a wrapping bug rather than as a layout. Working out how
-       * many columns are needed first and then dividing the icons evenly
-       * between them gives 5 and 5 instead of 9 and 1.
-       */
-      const perColumn = Math.ceil(DESKTOP_APPS.length / columns);
+  const iconArea = useMemo(
+    // Inside the safe area as well as the screen: an icon under the notch cannot be tapped
+    () =>
+      viewport && { left: safe.left, top: safe.top, right: viewport.w - safe.right, bottom: viewport.h - PANEL_H },
+    [viewport, safe, PANEL_H],
+  );
+
+  const iconSpots = useMemo(() => {
+    if (!iconArea || !labelExtra) return null;
+    /*
+     * Default layout: columns down the left, filled top to bottom the way an
+     * X11 desktop fills them, but balanced rather than packed: 4 and 4, not 7
+     * and one icon stranded in a second column.
+     */
+    const perColumn = Math.ceil(DESKTOP_APPS.length / columns);
+    const fallback: Record<string, IconPos> = {};
+    const sizes = DESKTOP_APPS.map((app, i) => {
       // A row is as tall as its tallest label, so the rows of all columns line up
       let y = safe.top + 12;
       for (let row = 0; row < i % perColumn; row++) {
-        const extra = (labelExtra ?? []).filter((_, j) => j % perColumn === row);
-        y += ICON_PITCH + Math.max(0, ...extra);
+        y += ICON_PITCH + Math.max(0, ...labelExtra.filter((_, j) => j % perColumn === row));
       }
-      const fallback = {
-        x: safe.left + 12 + Math.floor(i / perColumn) * (ICON_W + 8),
-        y,
-      };
-      const pos = iconPos[id] ?? fallback;
-      if (!viewport) return pos;
-      // Inside the safe area as well as the screen: an icon under the notch cannot be tapped
-      return {
-        x: Math.max(safe.left, Math.min(pos.x, Math.max(safe.left, viewport.w - safe.right - ICON_W))),
-        y: Math.max(safe.top, Math.min(pos.y, Math.max(safe.top, viewport.h - PANEL_H - ICON_H))),
-      };
+      fallback[app.id] = { x: safe.left + 12 + Math.floor(i / perColumn) * (ICON_W + 8), y };
+      return { id: app.id, w: ICON_W, h: ICON_H + labelExtra[i] };
+    });
+    const spots = layoutIcons(sizes, iconPos, fallback, iconArea);
+    const out = DESKTOP_APPS.filter((a) => !spots[a.id]).map((a) => a.title);
+    if (out.length) console.warn(`window too small for the desktop icons: ${out.join(", ")} only in the menu`);
+    return spots;
+  }, [iconArea, labelExtra, columns, safe, iconPos]);
+
+  /** A drop on another icon lands beside it; returns where it came to rest */
+  const moveIcon = useCallback(
+    (id: string, pos: IconPos): IconPos => {
+      const { [id]: own, ...others } = iconSpots!;
+      // A place exists: the icon has just come from one
+      const spot = nearestFree(pos, own, iconArea!, Object.values(others)) ?? { x: own.x, y: own.y };
+      setIconPos((prev) => {
+        // Last in the object is placed last, so the others never give way to it
+        const rest = { ...prev };
+        delete rest[id];
+        const next = { ...rest, [id]: spot };
+        try {
+          localStorage.setItem("os-icons", JSON.stringify(next));
+        } catch (e) {
+          console.warn("desktop icon position not saved: storage is blocked or full", e);
+        }
+        return next;
+      });
+      return spot;
     },
-    [iconPos, viewport, PANEL_H, safe, labelExtra, columns],
+    [iconSpots, iconArea],
   );
 
   // Through a ref, so opening a window does not give `open` a new identity
@@ -890,13 +896,13 @@ export function Desktop() {
         {/* Placed only once the viewport and label sizes are known: hydration keeps
             whatever position the server drew, which was a guess */}
         <ul onKeyDown={onIconKeys}>
-          {viewport && labelExtra && !(small && up.length > 0) && DESKTOP_APPS.map((app, i) => (
+          {iconSpots && !(small && up.length > 0) && DESKTOP_APPS.filter((a) => iconSpots[a.id]).map((app) => (
             <DesktopIcon
               key={app.id}
               id={app.id}
               title={app.title}
               icon={app.icon}
-              pos={placeIcon(app.id, i)}
+              pos={iconSpots[app.id]}
               selected={selected === app.id}
               touch={touch}
               labelStyle={labelStyle}
