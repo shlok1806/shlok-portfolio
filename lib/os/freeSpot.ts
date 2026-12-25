@@ -7,7 +7,7 @@ const STEP = 16;
 /** Kept free between two windows, and between a window and the edge */
 const MARGIN = 12;
 /** Kept free above the bar, for the cat that lies on it (PAL_REACH in DeskPals.tsx) */
-const ABOVE_BAR = 52;
+export const ABOVE_BAR = 52;
 /** Kept free round a small window that lies in another one, and above it for that one's title bar */
 const ROUND_SMALL = 8;
 const ABOVE_SMALL = 48;
