@@ -1,32 +1,56 @@
 /**
  * Cuts Shlok's two photos into pixels for the desktop's wallpaper: the street
- * at sunset for light, the dome at night for dark.
+ * at sunset for Manhattan, the dome at night for Night.
  *
- *   node scripts/wallpaper.mjs                      both into public/desktop
- *   node scripts/wallpaper.mjs --compare <folder>   with and without a dither, 1280 by 800, to choose from
+ *   node scripts/wallpaper.mjs
  *
  * The photos lie in .photo/, which is not in the repo. The desktop shows a
- * picture at a whole multiple of its size and crops the rest. Each photo is cut
- * twice, 640 and 720 pixels wide, so that some multiple fits nearly every
- * screen: 640 twice is 1280, 720 twice is 1440. Colors are picked from the
- * photo itself, and each pixel is the nearest one: no dither, which would lay a
+ * picture at a whole multiple of its size, 2 CSS pixels for one of its pixels
+ * on most screens, and crops the rest: app/globals.css picks the smallest cut
+ * that fills the screen. Each photo has a wide cut, across its whole width, and
+ * a tall one for a screen held upright. Colors are picked from the photo
+ * itself, and each pixel is the nearest one: no dither, which would lay a
  * checkered pattern over the sky.
  */
 import sharp from "sharp";
-import path from "node:path";
 
 /** Enough that the glow round the sun shows no rings */
 const COLORS = 128;
 
-/** Bayer's 4 by 4 order, from -0.5 to 0.5 */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
+/** The widths in pictures' own pixels; the media queries in app/globals.css name the same */
+const WIDE = [640, 720, 768, 864, 960, 1280];
+const TALL = [216, 432, 540];
+
+/*
+ * The crops, in the photo's own pixels. The dome's start low enough to leave
+ * out the lit sign of a company on a building at the top right.
+ */
+const PHOTOS = {
+  street: {
+    file: "sunset.jpg",
+    wide: { left: 0, top: 708, width: 1512, height: 945 },
+    tall: { left: 325, top: 0, width: 821, height: 1653 },
+    contrast: 1.07, saturation: 1.04, lift: 0,
+  },
+  dome: {
+    file: "night.jpg",
+    wide: { left: 0, top: 790, width: 1449, height: 906 },
+    tall: { left: 108, top: 500, width: 1239, height: 1921 },
+    contrast: 1.18, saturation: 1.12, lift: -3,
+  },
+};
 
 /** The photo, cropped, small and a little stronger: a small picture loses contrast */
-async function shrink({ photo, crop, w, h, contrast = 1, saturation = 1, lift = 0, sharpen = 0 }) {
-  let img = sharp(`.photo/${photo}`).extract(crop).resize(w, h, { kernel: "lanczos3" });
-  if (sharpen) img = img.sharpen({ sigma: sharpen });
-  img = img.modulate({ saturation }).linear(contrast, lift);
-  return img.removeAlpha().raw().toBuffer();
+function shrink({ file, contrast, saturation, lift }, crop, w, h) {
+  return sharp(`.photo/${file}`)
+    .extract(crop)
+    .resize(w, h, { kernel: "lanczos3" })
+    .sharpen({ sigma: 0.6 })
+    .modulate({ saturation })
+    .linear(contrast, lift)
+    .removeAlpha()
+    .raw()
+    .toBuffer();
 }
 
 /** The palette by k-means, with rare bright colors counted for more, so a lamp keeps its own */
@@ -73,69 +97,28 @@ function closest(p, colors) {
   return best;
 }
 
-/** Each pixel gets one color of the palette. `dither` is how far the pattern may push it; 0 is none. */
-function cut(px, w, colors, dither) {
+/** The crop at `w` pixels wide, each pixel one color of the palette. sharp writes no metadata unless asked to. */
+async function cut(photo, crop, w) {
+  const h = Math.round((w * crop.height) / crop.width);
+  const px = await shrink(photo, crop, w, h);
+  const colors = palette(px, COLORS);
   const out = Buffer.alloc(px.length);
-  for (let i = 0; i < px.length / 3; i++) {
-    const push = BAYER[(i % w % 4) + 4 * (Math.floor(i / w) % 4)] * dither;
-    const c = colors[closest([px[3 * i] + push, px[3 * i + 1] + push, px[3 * i + 2] + push], colors)];
-    out.set(c, 3 * i);
-  }
-  return out;
+  for (let i = 0; i < px.length; i += 3) out.set(colors[closest([px[i], px[i + 1], px[i + 2]], colors)], i);
+  return sharp(out, { raw: { width: w, height: h, channels: 3 } });
 }
 
-/*
- * The street. The crop starts right of the red light on the left, which stood
- * among the icons as a smudge, and leaves the sun between the icons and the
- * first window (--wall-at in app/globals.css).
- */
-async function street(w, dither = 0) {
-  const px = await shrink({
-    photo: "sunset.jpg", crop: { left: 323, top: 1022, width: 1008, height: 630 }, w, h: w * 0.625,
-    contrast: 1.07, saturation: 1.04, sharpen: 0.6,
-  });
-  return cut(px, w, palette(px, dither ? 48 : COLORS), dither);
+for (const [name, photo] of Object.entries(PHOTOS)) {
+  for (const [shape, widths] of [["wide", WIDE], ["tall", TALL]])
+    for (const w of widths) {
+      const file = `public/desktop/${name}-${shape === "tall" ? "tall-" : ""}${w}.webp`;
+      const { width, height, size } = await (await cut(photo, photo[shape], w)).webp({ lossless: true, effort: 6 }).toFile(file);
+      console.log(`${file} ${width}x${height} ${(size / 1024).toFixed(0)} KB`);
+    }
 }
 
-/*
- * The dome is upright and a screen is wide. The photo is as tall as the picture
- * and stands at the left, where the first window leaves the dome and the whole
- * beam in sight. Its right edge goes over into the dark of the hall.
- */
-const DARK = [3, 3, 3];
-async function dome(w, dither = 0) {
-  const h = w * 0.625;
-  const wide = Math.round(w * 0.52);
-  const photo = await shrink({
-    photo: "night.jpg", crop: { left: 0, top: 0, width: 1449, height: 1741 }, w: wide, h,
-    contrast: 1.18, saturation: 1.12, lift: -3, sharpen: 0.6,
-  });
-  const px = Buffer.alloc(w * h * 3);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      for (let k = 0; k < 3; k++) {
-        const kept = x < wide ? Math.min(1, (wide - x) / (w / 16)) : 0;
-        px[3 * (y * w + x) + k] = DARK[k] + (kept && kept * (photo[3 * (y * wide + x) + k] - DARK[k]));
-      }
-  return cut(px, w, palette(px, dither ? 48 : COLORS), dither);
-}
-
-const image = (px, w) => sharp(px, { raw: { width: w, height: w * 0.625, channels: 3 } });
-
-const compare = process.argv.indexOf("--compare");
-if (compare > 0) {
-  const cuts = {
-    dither: await street(640, 14), clean: await street(640),
-    "dither-dark": await dome(640, 9), "clean-dark": await dome(640),
-  };
-  for (const [name, px] of Object.entries(cuts))
-    await image(px, 640).resize(1280, null, { kernel: "nearest" }).png().toFile(path.join(process.argv[compare + 1], `${name}.png`));
-} else {
-  for (const w of [640, 720]) {
-    await image(await street(w), w).webp({ lossless: true, effort: 6 }).toFile(`public/desktop/street-${w}.webp`);
-    await image(await dome(w), w).webp({ lossless: true, effort: 6 }).toFile(`public/desktop/dome-${w}.webp`);
-  }
-  // The share card is a picture, not a page: its pixels are enlarged here, twice
-  const card = await image(await street(720), 720).extract({ left: 0, top: 100, width: 600, height: 315 }).png().toBuffer();
-  await sharp(card).resize(1200, 630, { kernel: "nearest" }).png({ palette: true }).toFile("public/desktop/card.png");
-}
+// The share card is a picture, not a page: its pixels are enlarged here, twice
+const card = await (await cut(PHOTOS.street, PHOTOS.street.wide, 640))
+  .extract({ left: 20, top: 85, width: 600, height: 315 })
+  .png()
+  .toBuffer();
+await sharp(card).resize(1200, 630, { kernel: "nearest" }).png({ palette: true }).toFile("public/desktop/card.png");

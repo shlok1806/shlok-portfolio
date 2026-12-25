@@ -1,20 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { DEFAULT_PRESET, PRESETS, presetById, presetNow } from "@/lib/theme/presets";
-import { useNight } from "./useNight";
+import { DEFAULT_PRESET, presetById } from "@/lib/theme/presets";
 import { playChord, setSoundOn, soundOn, subscribeSound } from "@/lib/sfx";
 import { notify } from "@/lib/os/notify";
 import { event } from "@/lib/analytics";
 
 const CHOSEN_KEY = "remix-chosen";
-
-/** Every preset as it looks now, for the lists of themes */
-export function usePresets() {
-  const night = useNight();
-  return useMemo(() => PRESETS.map((p) => presetNow(p, night)), [night]);
-}
 
 /**
  * Wraps next-themes so the rest of the app thinks in presets rather than theme
@@ -36,18 +29,17 @@ export function useRemix() {
   const claim = useCallback(() => {
     try {
       localStorage.setItem(CHOSEN_KEY, "1");
-    } catch {
-      /* ignore */
+    } catch (e) {
+      console.warn("The browser gives this page no storage, so a chosen theme cannot be kept.", e);
     }
   }, []);
 
   // Before mount there is no way to know the stored preset, so report the default
-  const night = useNight();
-  const preset = presetNow(mounted ? presetById(theme) : DEFAULT_PRESET, night);
+  const preset = mounted ? presetById(theme) : DEFAULT_PRESET;
 
   const select = useCallback(
     (id: string) => {
-      const next = presetNow(presetById(id), night);
+      const next = presetById(id);
       setTheme(next.id);
       claim();
       playChord(next);
@@ -55,7 +47,7 @@ export function useRemix() {
       notify("info", `${next.name} theme`, "The desktop stays on this one now");
       return next;
     },
-    [setTheme, claim, night],
+    [setTheme, claim],
   );
 
   // One preference for the whole machine; lib/sfx owns it and notifies the rest
@@ -65,5 +57,5 @@ export function useRemix() {
     notify("info", on ? "Sound on" : "Sound off", on ? "Key clicks and effects enabled" : "Effects muted");
   }, []);
 
-  return { preset, night, mounted, select, soundOn: soundEnabled, toggleSound };
+  return { preset, mounted, select, soundOn: soundEnabled, toggleSound };
 }

@@ -215,7 +215,7 @@ function stars({ bg, ink, light }: WallpaperColors) {
 }
 
 export const WALLPAPERS: Wallpaper[] = [
-  { id: "street", name: "Sunset and night", css: true, size: "var(--wall-w) auto", repeat: "no-repeat", pixelated: true },
+  { id: "street", name: "Manhattan and night", css: true, size: "var(--wall-w) auto", repeat: "no-repeat", pixelated: true },
   { id: "stipple", name: "Stipple", draw: stipple, size: "4px 4px", repeat: "repeat" },
   { id: "dots", name: "Dot grid", draw: dots, size: "12px 12px", repeat: "repeat" },
   { id: "graph", name: "Graph paper", draw: graph, size: "20px 20px", repeat: "repeat" },
@@ -238,6 +238,7 @@ export const DEFAULT_WALLPAPER = WALLPAPERS[0];
  */
 const DEFAULT_BY_PRESET: Record<string, string> = {
   photo: "street",
+  night: "street",
   tango: "stars",
   twm: "stipple",
 };

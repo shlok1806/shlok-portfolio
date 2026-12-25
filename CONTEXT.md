@@ -52,8 +52,8 @@ print(' '.join(w[1:-1] for w in re.findall(r'\((?:[^()\\\\]|\\\\.)*\)', blob)))
   It has no window of its own unless it also registers an app.
 - **desktop furniture**: what is neither app nor applet: the root menu, the
   screensaver, the boot screen, spotlight, the notification tray.
-- **preset**, also **tube**: one of the three themes: `photo` (the default,
-  called Sunset in light and Night in dark), Console (`tango`) and twm. "Tube" is
+- **preset**, also **tube**: one of the four themes: `photo` (Manhattan,
+  the default), `night` (Night), Console (`tango`) and twm. "Tube" is
   the word the verify skill uses; both mean the same thing.
 - **object**: an icon of 32x32 pixels in color, in `lib/os/objects.ts`.
   **Sign**: one of 8x8 in one color, in `lib/os/icons.tsx`.
@@ -74,4 +74,4 @@ Two details that repeatedly cost time:
   drive a headed browser when the change touches one.
 - **A chosen preset is two keys.** Without `remix-chosen` in `localStorage`, or
   with a name that is no theme, `theme` is cleared at load and the visitor gets
-  Sunset or Night. Set both to look at Console or twm.
+  Manhattan. Set both to look at Night, Console or twm.

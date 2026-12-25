@@ -252,7 +252,7 @@ export function Spotlight({ items, touch, onRun, onClose }: Props) {
 
         {!touch && (
           <p className="mt-1.5 border-t border-border px-3 pb-0.5 pt-2 text-note text-faint">
-            ↑↓ move · Enter run · Esc close
+            ↑↓ move&nbsp;· Enter run&nbsp;· Esc close
           </p>
         )}
       </div>

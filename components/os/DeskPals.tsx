@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { PiixPal, loadPiixpal } from "piixpal/react";
-import { useNight } from "@/hooks/useNight";
 
 /**
  * How far above the panel's top edge the pals draw: they stand 4px over it, Pip
@@ -40,10 +39,9 @@ interface Sprites {
  * The library sits still under prefers-reduced-motion and only catches the
  * pointer on its own pixels, so the desktop under it keeps working.
  */
-export function DeskPals() {
-  const night = useNight();
-  /** the light or dark that the sprites are painted for; a pal keeps the paint it was made with */
-  const [painted, setPainted] = useState<boolean | null>(null);
+export function DeskPals({ theme }: { theme: string }) {
+  /** the theme that the sprites are painted for; a pal keeps the paint it was made with */
+  const [painted, setPainted] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -57,18 +55,18 @@ export function DeskPals() {
         );
         sprite(name, { ...sprites[name], palette });
       }
-      setPainted(night);
+      setPainted(theme);
     });
     return () => {
       live = false;
     };
-  }, [night]);
+  }, [theme]);
 
-  if (painted !== night) return null;
+  if (painted !== theme) return null;
   return (
     <>
-      <PiixPal key={`kitty ${night}`} pal="kitty" on={LEDGE} edge="box" at={0.6} />
-      <PiixPal key={`pip ${night}`} pal="pip" do="lounge" on={LEDGE} edge="box" at={0.05} />
+      <PiixPal key={`kitty ${theme}`} pal="kitty" on={LEDGE} edge="box" at={0.6} />
+      <PiixPal key={`pip ${theme}`} pal="pip" do="lounge" on={LEDGE} edge="box" at={0.05} />
     </>
   );
 }

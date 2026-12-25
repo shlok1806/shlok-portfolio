@@ -51,11 +51,8 @@ export const viewport: Viewport = {
    * pinch-to-zoom away from everyone who needs it to do that. The terminal input
    * is 16px instead, which is the actual threshold Safari checks.
    */
-  // The wallpaper's dark, by day and by night; ThemeColorMeta follows the theme from there
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "hsl(18.7 77.4% 12.2%)" },
-    { media: "(prefers-color-scheme: dark)", color: "hsl(240 14.3% 1.4%)" },
-  ],
+  // Manhattan's dark; ThemeColorMeta follows the theme from there
+  themeColor: "hsl(18.7 77.4% 12.2%)",
 };
 
 export const metadata: Metadata = {

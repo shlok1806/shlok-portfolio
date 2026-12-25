@@ -58,12 +58,12 @@ const CARD_FREE = 240;
 const CARD_MIN = 368;
 const CARD_MARGIN = 8;
 
-/** A phone's card: a window across the screen and up to `h` high, at the foot of the photo or, with `top`, at its head */
-export function cardSpot(h: number, area: Rect, top: boolean): Rect {
+/** A phone's card: a window across the screen and up to `h` high, at the head of the photo, over its sky */
+export function cardSpot(h: number, area: Rect): Rect {
   const height = Math.min(h, Math.max(CARD_MIN, area.h - CARD_FREE));
   return {
     x: area.x + CARD_MARGIN,
-    y: top ? area.y + CARD_MARGIN : area.y + area.h - height - CARD_MARGIN,
+    y: area.y + CARD_MARGIN,
     w: area.w - 2 * CARD_MARGIN,
     h: height,
   };

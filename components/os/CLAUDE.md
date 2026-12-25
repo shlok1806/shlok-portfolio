@@ -7,7 +7,7 @@ otherwise:
   `APPS` is what puts it on the desktop and in the menu; nothing else renders a
   window. Apps receive `AppProps` (`arg`, `open`, `close`) and nothing more.
 - **Tokens only.** No `neutral-*`, `zinc-*`, `white`, `black`, hex or `dark:`
-  in classNames. Everything user-facing has to survive all three presets, and
+  in classNames. Everything user-facing has to survive all four presets, and
   only the semantic colours in `tailwind.config.ts` do.
 - **Chrome is `bevel-out` / `bevel-in` / `bevel-thin`,** and the tokens decide
   what that is: with a dark outline in the look of the photos, without one in the two

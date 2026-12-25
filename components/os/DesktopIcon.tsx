@@ -3,11 +3,7 @@
 import { useCallback, useRef } from "react";
 import { PixelIcon, type IconName } from "@/lib/os/icons";
 import { readSafeArea, type Insets } from "@/lib/os/safeArea";
-
-export interface IconPos {
-  x: number;
-  y: number;
-}
+import type { IconPos } from "@/lib/os/iconLayout";
 
 interface Props {
   id: string;
@@ -20,13 +16,14 @@ interface Props {
   panelHeight: number;
   onSelect: () => void;
   onLaunch: () => void;
-  onMove: (pos: IconPos) => void;
+  /** takes a drop and returns where the icon came to rest */
+  onMove: (pos: IconPos) => IconPos;
 }
 
 const DRAG_THRESHOLD = 4;
 /* Two columns of these fit a 320px phone */
 export const ICON_W = 136;
-export const ICON_H = 98;
+export const ICON_H = 100;
 /** vertical pitch of the default grid */
 export const ICON_PITCH = 106;
 /** height one more line of label adds: the note step's line */
@@ -59,6 +56,9 @@ interface Drag {
   ox: number;
   oy: number;
   moved: boolean;
+  /** where the icon is now, while it moves */
+  x: number;
+  y: number;
   /** an icon dropped under the notch could never be picked up again */
   safe: Insets;
   off: () => void;
@@ -68,8 +68,10 @@ interface Drag {
  * One desktop icon: a pixel object with its name on a plate under it,
  * draggable, remembered.
  *
- * The position is written straight to the element during a drag and handed to
- * React only on release, so a drag never round-trips through a render. The
+ * During a drag the icon moves by a transform, on a layer of its own and with
+ * no filter on the moving box: moving `left` and `top` under a filter left torn
+ * copies of it all over the desktop in Safari. The position is written straight
+ * to the element and handed to React only on release, so a drag never round-trips through a render. The
  * three window listeners a drag needs are registered when it starts and torn
  * down when it ends, rather than living for the icon's whole life.
  */
@@ -101,12 +103,14 @@ export function DesktopIcon({
     const { top, right, left } = g.safe;
     const maxX = window.innerWidth - right - ICON_W;
     const maxY = window.innerHeight - panelHeight - ICON_H;
-    const x = Math.min(Math.max(Math.round(parseFloat(el.style.left) / SNAP) * SNAP, left), Math.max(left, maxX));
-    const y = Math.min(Math.max(Math.round(parseFloat(el.style.top) / SNAP) * SNAP, top), Math.max(top, maxY));
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    const x = Math.min(Math.max(Math.round(g.x / SNAP) * SNAP, left), Math.max(left, maxX));
+    const y = Math.min(Math.max(Math.round(g.y / SNAP) * SNAP, top), Math.max(top, maxY));
+    const spot = onMove({ x, y });
+    // Set here too: React leaves the style alone when the spot is the one it last drew
+    el.style.transform = "";
+    el.style.left = `${spot.x}px`;
+    el.style.top = `${spot.y}px`;
     el.style.animation = "icon-settle 80ms steps(2)";
-    onMove({ x, y });
   }, [onMove, panelHeight]);
 
   const start = useCallback(
@@ -130,8 +134,9 @@ export function DesktopIcon({
         const { top, right, left } = g.safe;
         const maxX = window.innerWidth - right - ICON_W;
         const maxY = window.innerHeight - panelHeight - ICON_H;
-        el.style.left = `${Math.min(Math.max(g.ox + dx, left), Math.max(left, maxX))}px`;
-        el.style.top = `${Math.min(Math.max(g.oy + dy, top), Math.max(top, maxY))}px`;
+        g.x = Math.min(Math.max(g.ox + dx, left), Math.max(left, maxX));
+        g.y = Math.min(Math.max(g.oy + dy, top), Math.max(top, maxY));
+        el.style.transform = `translate3d(${g.x - g.ox}px, ${g.y - g.oy}px, 0)`;
       };
 
       window.addEventListener("pointermove", onMoveEvt, { passive: false });
@@ -142,6 +147,8 @@ export function DesktopIcon({
         startY: e.clientY,
         ox: el.offsetLeft,
         oy: el.offsetTop,
+        x: el.offsetLeft,
+        y: el.offsetTop,
         moved: false,
         safe: readSafeArea(),
         off: () => {
@@ -159,7 +166,7 @@ export function DesktopIcon({
       ref={ref}
       // select-none so a long press drags the icon rather than selecting its label
       data-icon-id={id}
-      className="absolute z-[1] select-none data-[dragging]:z-[2] data-[dragging]:drop-shadow-[8px_8px_0_rgba(0,0,0,0.4)]"
+      className="absolute z-[1] select-none data-[dragging]:z-[2] data-[dragging]:will-change-transform"
       // touch-action:none for the same reason the title bar sets it: a pan the
       // browser has claimed cannot be handed back from a pointermove handler
       style={{ left: pos.x, top: pos.y, width: ICON_W, touchAction: "none" }}

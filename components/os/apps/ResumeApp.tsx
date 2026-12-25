@@ -32,8 +32,8 @@ export function ResumeApp() {
     <DocShell
       status={
         <>
-          Resume ·{" "}
-          <DownloadButton href="/shlok_thakkar_resume.pdf" className={`hit-slop-y ${touch ? "min-h-[38px]" : ""}`} /> ·{" "}
+          Resume&nbsp;·{" "}
+          <DownloadButton href="/shlok_thakkar_resume.pdf" className={`hit-slop-y ${touch ? "min-h-[38px]" : ""}`} />&nbsp;·{" "}
           <a href="/resume" className={link}>
             text version
           </a>
@@ -51,11 +51,11 @@ export function ResumeApp() {
       <Head>Education</Head>
       <p className="text-foreground">{EDUCATION.degree}</p>
       <p className="text-muted-foreground">
-        {EDUCATION.school} · {EDUCATION.period}
+        {EDUCATION.school}&nbsp;· {EDUCATION.period}
       </p>
       <p className="text-faint">{EDUCATION.detail}</p>
-      <p className="mt-2 text-faint">{EDUCATION.coursework.join("  ·  ")}</p>
-      <p className="mt-2 text-foreground">{EDUCATION.awards.join("  ·  ")}</p>
+      <p className="mt-2 text-faint">{EDUCATION.coursework.join("\u00a0\u00a0·  ")}</p>
+      <p className="mt-2 text-foreground">{EDUCATION.awards.join("\u00a0\u00a0·  ")}</p>
 
       <Rule />
       <Head>Experience</Head>
@@ -67,7 +67,7 @@ export function ResumeApp() {
           </p>
           <p className="text-faint">
             {r.period}
-            {r.location && ` · ${r.location}`}
+            {r.location && `\u00a0· ${r.location}`}
           </p>
           <ul className="mt-1 space-y-1">
             {r.bullets.map((b, bi) => (
@@ -91,7 +91,7 @@ export function ResumeApp() {
             <span className="text-muted-foreground"> - {p.tagline}</span>
             {p.note && <span className="text-accent-ink"> ({p.note})</span>}
           </p>
-          <p className="text-faint">{p.stackFull.join(" · ")}</p>
+          <p className="text-faint">{p.stackFull.join("\u00a0· ")}</p>
           <ul className="mt-1 space-y-1">
             {p.bullets.map((b, bi) => (
               <li key={bi} className="flex gap-2">
