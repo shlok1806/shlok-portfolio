@@ -237,12 +237,12 @@ export function GameFrame({ def }: { def: GameDef }) {
       )}
 
       {/* Tabular throughout: the score, and the HUD beside it, change every few frames */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-secondary px-3 py-1.5 coarse:pr-2 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
+      <div className="flex shrink-0 items-center gap-3 border-t border-border bg-secondary px-3 py-1.5 text-ui tabular-nums text-muted-foreground coarse:py-1.5">
         <span className="shrink-0 text-secondary-foreground">
           SCORE <b>{digits(score)}</b>
         </span>
         {!touch && <span className="shrink-0">HI {digits(best)}</span>}
-        <span className="whitespace-nowrap">{hud}</span>
+        <span className={def.id === "2048" ? "truncate max-[359px]:hidden" : "truncate"}>{hud}</span>
         {touch ? (
           /*
             Pause and restart were P and R and nothing else, and the line that
