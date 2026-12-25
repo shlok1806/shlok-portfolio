@@ -38,7 +38,8 @@ interface Props {
   /** the bar, before the home-indicator strip is added underneath it */
   /** so the desktop can measure what the bar actually came out at */
   barRef?: React.Ref<HTMLDivElement>;
-  touch: boolean;
+  /** a phone, or any window too narrow for the whole bar: what a phone's bar leaves out is in the Applications menu */
+  compact: boolean;
   preset: Preset;
   mounted: boolean;
   soundOn: boolean;
@@ -57,7 +58,7 @@ export function Panel({
   windows,
   focusedId,
   barRef,
-  touch,
+  compact,
   preset,
   mounted,
   soundOn,
@@ -91,7 +92,7 @@ export function Panel({
    * min-h rather than more padding, so every row is one height whatever is in
    * it, and a finger's is a whole target.
    */
-  const item = `row gap-3 px-3 py-0 focus:bg-primary focus:text-primary-foreground ${touch ? "min-h-11" : "min-h-[34px]"}`;
+  const item = `row gap-3 px-3 py-0 focus:bg-primary focus:text-primary-foreground ${compact ? "min-h-11" : "min-h-[34px]"}`;
   const heading = "px-3 pb-1 pt-2 text-note text-faint";
   const tickOpen = (open: boolean) => {
     onMenuOpenChange?.(open);
@@ -130,13 +131,13 @@ export function Panel({
             so the list of open windows had a third of the room and showed two.
           */}
           <button
-            aria-label={touch ? "Applications" : undefined}
+            aria-label={compact ? "Applications" : undefined}
             className={`bar-key bevel-thin bg-secondary font-bold active:bevel-in data-[state=open]:bg-primary data-[state=open]:text-primary-foreground ${
-              touch ? "w-11 justify-center" : "pl-1 pr-3"
+              compact ? "w-11 justify-center" : "pl-1 pr-3"
             }`}
           >
             <PixelIcon name="mark" size={16} />
-            {!touch && "Applications"}
+            {!compact && "Applications"}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -168,14 +169,14 @@ export function Panel({
             onSelect={() => {
               toSpotlight.current = true;
             }}
-            aria-keyshortcuts={!touch && spotlight ? ariaShortcut(spotlight.keys, apple) : undefined}
+            aria-keyshortcuts={!compact && spotlight ? ariaShortcut(spotlight.keys, apple) : undefined}
             className={item}
           >
             <span aria-hidden className="grid w-8 shrink-0 place-items-center">
               <PixelIcon name="search" size={16} />
             </span>
             Spotlight...
-            {!touch && spotlight && <KeyHint keys={spotlight.keys} />}
+            {!compact && spotlight && <KeyHint keys={spotlight.keys} />}
           </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-border" />
           {MENU_APPS.map((app) => {
@@ -185,14 +186,14 @@ export function Panel({
                 key={app.id}
                 onFocus={tickRow}
                 onSelect={() => onLaunch(app.id)}
-                aria-keyshortcuts={!touch && key ? ariaShortcut(key.keys, apple) : undefined}
+                aria-keyshortcuts={!compact && key ? ariaShortcut(key.keys, apple) : undefined}
                 className={item}
               >
                 <span aria-hidden className="grid w-8 shrink-0 place-items-center">
                   <PixelIcon name={app.icon} size={16} />
                 </span>
                 {app.title}
-                {!touch && key && <KeyHint keys={key.keys} />}
+                {!compact && key && <KeyHint keys={key.keys} />}
               </DropdownMenuItem>
             );
           })}
@@ -219,7 +220,7 @@ export function Panel({
             visitor actually needs, since there is no other way back to a window
             once it is behind another one.
           */}
-          {touch && (
+          {compact && (
             <>
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuLabel className={heading}>
@@ -278,14 +279,14 @@ export function Panel({
         a reading, and from here its arrival only takes room from the empty end
         of the window list: nothing else on the bar moves.
       */}
-      {!touch && (
+      {!compact && (
         <>
           <Weather />
           <Tray />
         </>
       )}
 
-      <MusicWidget touch={touch} onOpen={() => onLaunch("audio")} />
+      <MusicWidget touch={compact} onOpen={() => onLaunch("audio")} />
 
       {/* One press from Manhattan to Night and back; the other themes are in the menus */}
       <button
@@ -302,7 +303,7 @@ export function Panel({
         moves into the Applications menu; the clock is simply dropped, because a
         phone is already showing one two centimetres above this line.
       */}
-      {!touch && (
+      {!compact && (
         <>
           <button
             onClick={() => {

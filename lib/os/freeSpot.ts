@@ -1,5 +1,7 @@
 import type { Rect, WindowState } from "@/hooks/useWindowManager";
 
+/** Under this a window is not squeezed beside the icons: it lies over them */
+const NARROWEST = 600;
 /** Spots to try lie this far apart */
 const STEP = 16;
 /** Kept free between two windows, and between a window and the edge */
@@ -25,7 +27,9 @@ const holds = (a: Rect, b: Rect) =>
  * large as they are. `left` is where the desktop icons end.
  */
 export function freeSpot(size: { w: number; h: number }, open: WindowState[], area: Rect, left: number): Rect {
-  const w = Math.min(size.w, area.w - 2 * MARGIN);
+  // A window a little too wide to stand beside the icons is made narrower rather than laid over them
+  const beside = area.x + area.w - left - MARGIN;
+  const w = Math.min(size.w, area.w - 2 * MARGIN, beside >= NARROWEST ? beside : Infinity);
   const h = Math.min(size.h, area.h - MARGIN - ABOVE_BAR);
   const right = area.x + area.w - w - MARGIN;
   const top = area.y + MARGIN;

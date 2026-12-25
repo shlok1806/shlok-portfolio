@@ -62,7 +62,7 @@ export function MusicWidget({ touch, onOpen }: { touch: boolean; onOpen: () => v
       <button
         onClick={onOpen}
         title="Music"
-        className={`flex h-full max-w-[170px] items-center gap-2 hover:underline ${
+        className={`flex h-full max-w-[10.625rem] items-center gap-2 hover:underline ${
           touch ? "min-w-11 justify-center sm:pr-1" : ""
         }`}
       >
