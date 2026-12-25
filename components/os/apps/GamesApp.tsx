@@ -54,7 +54,9 @@ export function GamesApp({ open }: AppProps) {
               </span>
               <span className="flex w-full items-baseline justify-between gap-2 px-3 pb-1 pt-2">
                 <span className="text-read font-bold">{game.title}</span>
-                <span className="text-ui tabular-nums text-faint">Best {digits(best[game.id] ?? 0)}</span>
+                <span className="text-ui tabular-nums text-faint">
+                  {game.lowest && !(best[game.id] ?? 0) ? "Best -----" : `Best ${digits(best[game.id] ?? 0)}`}
+                </span>
               </span>
               <span className="px-3 pb-3 text-ui text-muted-foreground">{game.blurb}</span>
             </button>

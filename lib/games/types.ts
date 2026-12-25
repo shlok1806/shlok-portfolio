@@ -40,14 +40,11 @@ export type Emit = (name: SfxName) => void;
 export type SfxName =
   | "move"
   | "rotate"
-  | "lock"
   | "line"
-  | "tetris"
-  | "eat"
+  | "brick"
   | "flap"
   | "point"
   | "bounce"
-  | "brick"
   | "hurt"
   | "over";
 
@@ -58,8 +55,19 @@ export interface Game {
   readonly score: number;
   /** set once, when the run is finished */
   readonly over: boolean;
-  /** the rest of the state line, e.g. "level 3  lines 24" */
+  /** the rest of the state line, e.g. "level 3  lives 2" */
   readonly hud: string;
+  /** the end screen's heading in place of "Game over", read once the run is over */
+  readonly endLine?: string;
+  /** what an aria-live region announces, e.g. what the cursor is on */
+  readonly say?: string;
+  /** set by the runner for a `turns` game: the field is drawn rotated */
+  upright?: boolean;
+}
+
+/** A cabinet a pointer plays directly: a tap at (x, y) in field units, flagging when `flag`. */
+export interface TapGame extends Game {
+  tap(x: number, y: number, flag: boolean): void;
 }
 
 export interface GameDef {
@@ -72,10 +80,20 @@ export interface GameDef {
   /** logical play field; the runner scales it to fit */
   w: number;
   h: number;
+  /** scale by whole device pixels rather than whole CSS pixels, to fill more of the frame */
+  devicePixels?: boolean;
   /** the window this game asks for */
+  /** px of chrome around the screen, when the default is too much */
+  bezel?: number;
   winW: number;
   winH: number;
   /** which on-screen controls a touch device gets */
-  pad: "dpad" | "ud" | "lr" | "tap";
+  pad: "dpad" | "lr" | "tap" | "flag" | "none";
+  /** the field's w and h swap in a frame taller than wide, and the game gets `upright` */
+  turns?: boolean;
+  /** the score counts tries, so fewer is better; the frame says so */
+  lowest?: boolean;
+  /** called once when the runner mounts, to fetch what the game will draw */
+  preload?(): void;
   create(): Game;
 }
