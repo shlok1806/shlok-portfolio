@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { macintosh } from "@/lib/ascii/macintosh";
+import { GLASS, macintosh } from "@/lib/ascii/macintosh";
 
 /** a little to one side, so it reads as a thing and not as a flat face */
-const START = -0.5;
+const START = -0.4;
 const FRAME_MS = 90;
 /** radians a frame: a full turn in about 11 s */
 const STEP = 0.05;
+
+/* the glass, what is lit on it, and the slot: drawn on the terminal's dark, by day and by night; the slot is all dark */
+const DARK = new RegExp(`([${GLASS}>_=]+)`);
 
 /** A Macintosh in characters, turning while it can be seen */
 export function AsciiMacintosh({ className }: { className?: string }) {
@@ -43,7 +46,17 @@ export function AsciiMacintosh({ className }: { className?: string }) {
 
   return (
     <pre ref={ref} role="img" aria-label="A Macintosh drawn in text characters" className={className}>
-      {macintosh(yaw)}
+      {macintosh(yaw)
+        .split(DARK)
+        .map((run, k) =>
+          k % 2 ? (
+            <span key={k} className="screen inline-block h-[1em] bg-card align-top">
+              {run.replace(/=/g, GLASS)}
+            </span>
+          ) : (
+            run
+          ),
+        )}
     </pre>
   );
 }

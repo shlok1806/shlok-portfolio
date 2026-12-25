@@ -17,7 +17,7 @@ export function SysInfoApp() {
   return (
     <DocShell status="About">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <AsciiMacintosh className="shrink-0 select-none font-mono text-[10px] leading-none text-accent-ink" />
+        <AsciiMacintosh className="shrink-0 select-none font-mono text-[10px] font-bold leading-none text-accent-ink" />
         <div className="min-w-[240px] flex-1">
           <p className="text-head font-bold text-accent-ink glow">
             {PROFILE.name}

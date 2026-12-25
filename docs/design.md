@@ -86,7 +86,7 @@ Things move because someone moved them: an outline grows from the icon to the wi
 ## Home page
 
 1. The page at `/` will be a page to read, not a desktop.
-2. First screen: the name in shadowed block letters of real text (`lib/ascii/block.ts`), then the three lines of whoami at `text-lead`. It is a drawing, so it is sized from the window and not by a type step; the plain name stays for screen readers and search.
+2. First screen: the name in shadowed block letters (`lib/ascii/block.ts`), a grid of characters drawn as SVG so that no machine's fonts change it, then the three lines of whoami at `text-lead`. It is a drawing, so it is sized from the window and not by a type step; the plain name stays for screen readers and search.
 3. Under it four plain links: Resume, GitHub, LinkedIn, Email.
 4. Behind it the street or the Earth, in the same pixels. Text stands on a solid plate with a 2 px edge.
 5. The sun stays free, as on the desktop.

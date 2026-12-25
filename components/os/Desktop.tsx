@@ -966,7 +966,7 @@ export function Desktop() {
               hidden={!!arriving[win.id]}
               panelHeight={PANEL_H}
               touch={touch}
-              fits={app.id === "xterm"}
+              fits={app.id === "xterm" || app.id === "sysinfo"}
               onFocus={() => wm.focus(win.id)}
               onClose={() => wm.close(win.id)}
               onMinimize={(from) => wm.minimize(win.id, from)}
