@@ -37,7 +37,6 @@ export type Sfx =
   | "move"
   | "rotate"
   | "line"
-  | "eat"
   | "flap"
   | "point"
   | "bounce"
@@ -274,13 +273,6 @@ const VOICES: Record<Sfx, Voice> = {
   line: {
     bus: "game",
     play: (c, o) => [C5, E5, G5, C6].forEach((f, i) => tone(c, o, { f, dur: 0.07, at: i * 0.05, vol: 0.08 })),
-  },
-  eat: {
-    bus: "game",
-    play: (c, o) => {
-      tone(c, o, { f: G5, dur: 0.04, vol: 0.07 });
-      tone(c, o, { f: C6, dur: 0.06, at: 0.04, vol: 0.07 });
-    },
   },
   flap: {
     bus: "game",

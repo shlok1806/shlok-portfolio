@@ -121,6 +121,41 @@ SOFTWARE.
 | --- | --- |
 | `lib/games/mines.ts` | `game.js` |
 
+## memory
+
+The rules of the Memory game in `lib/games/memory.ts` are adapted from
+[memory](https://github.com/taniarascia/memory) at commit `4c991dd`
+(`js/script.babel.js`), MIT License, Copyright (c) 2018 Tania Rascia. Only the
+game logic is taken; the pictures and styles are not.
+
+```
+MIT License
+
+Copyright (c) 2018 Tania Rascia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+| In this repo | Source in taniarascia/memory |
+| --- | --- |
+| `lib/games/memory.ts` | `js/script.babel.js` |
+
 ## Fonts
 
 Both fonts are in `app/fonts`, under the SIL Open Font License 1.1. The license

@@ -87,6 +87,7 @@ export function GameFrame({ def }: { def: GameDef }) {
     score,
     best,
     hud,
+    say,
     endLine,
     hostRef,
     canvasRef,
@@ -117,7 +118,7 @@ export function GameFrame({ def }: { def: GameDef }) {
   const [flagMode, setFlagMode] = useState(false);
   // What last went down on the board of mines, so contextmenu can tell mouse from touch
   const down = useRef<{ pointerType: string; button: number; x: number; y: number } | null>(null);
-  // A finger on the board: where it went down, and whether a hold already flagged
+  // A finger on the board: where it went down, and whether a hold already flagged (mines only)
   const finger = useRef<{ id: number; x: number; y: number; done: boolean } | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearHold = () => {
@@ -138,7 +139,9 @@ export function GameFrame({ def }: { def: GameDef }) {
     start();
   };
 
-  const mineTap = (clientX: number, clientY: number, flag: boolean) => {
+  // A game with `tap` (mines, memory) is played by clicking or touching the field itself
+  const tappable = tapGame() !== null;
+  const fieldTap = (clientX: number, clientY: number, flag: boolean) => {
     const at = toField(clientX, clientY);
     if (at) tapGame()?.tap(at[0], at[1], flag);
   };
@@ -148,7 +151,9 @@ export function GameFrame({ def }: { def: GameDef }) {
   );
 
   // The hud trims under 360px where it would push the state line over
-  const hudClass = def.id === "2048" || mines ? "truncate [@media(max-width:359px)]:hidden" : "truncate";
+  const hudClass = def.id === "2048" || mines || def.id === "memory" ? "truncate [@media(max-width:359px)]:hidden" : "truncate";
+  const lowest = Boolean(def.lowest);
+  const record = lowest ? score <= best : score >= best && score > 0;
 
 
   return (
@@ -176,7 +181,7 @@ export function GameFrame({ def }: { def: GameDef }) {
           const d = down.current;
           down.current = null;
           if (d?.pointerType === "touch") return;
-          mineTap(e.clientX, e.clientY, true);
+          fieldTap(e.clientX, e.clientY, true);
         }}
         onPointerDown={(e) => {
           hostRef.current?.focus();
@@ -185,16 +190,18 @@ export function GameFrame({ def }: { def: GameDef }) {
           if (def.id === "2048" && e.pointerType === "touch")
             swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
           if (mines) down.current = { pointerType: e.pointerType, button: e.button, x: e.clientX, y: e.clientY };
-          if (mines && e.pointerType === "touch" && state === "playing") {
+          if (tappable && e.pointerType === "touch" && state === "playing") {
             const f = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
             finger.current = f;
-            clearHold();
-            hold.current = setTimeout(() => {
-              hold.current = null;
-              if (finger.current !== f) return;
-              f.done = true;
-              mineTap(e.clientX, e.clientY, true);
-            }, 500);
+            if (mines) {
+              clearHold();
+              hold.current = setTimeout(() => {
+                hold.current = null;
+                if (finger.current !== f) return;
+                f.done = true;
+                fieldTap(e.clientX, e.clientY, true);
+              }, 500);
+            }
           }
         }}
         onPointerMove={(e) => {
@@ -220,12 +227,12 @@ export function GameFrame({ def }: { def: GameDef }) {
             finger.current = null;
             clearHold();
             // A tap opens (or flags, with the pad on); a long press already did
-            if (!f.done && state === "playing") mineTap(e.clientX, e.clientY, flagMode);
+            if (!f.done && state === "playing") fieldTap(e.clientX, e.clientY, flagMode);
             return;
           }
           // Mouse or pen left button opens; right button is the context menu's job
-          if (mines && e.pointerType !== "touch" && e.button === 0 && state === "playing")
-            mineTap(e.clientX, e.clientY, false);
+          if (tappable && e.pointerType !== "touch" && e.button === 0 && state === "playing")
+            fieldTap(e.clientX, e.clientY, false);
         }}
         onPointerCancel={(e) => {
           swipe.current = null;
@@ -264,7 +271,7 @@ export function GameFrame({ def }: { def: GameDef }) {
               {state === "over" && (
                 <p className="mt-2 text-ui text-muted-foreground">
                   You scored <b className="text-secondary-foreground">{score}</b>
-                  {score >= best && score > 0 ? " - a new record." : `. Best is ${best}.`}
+                  {record ? " - a new record." : `. Best is ${best}.`}
                 </p>
               )}
 
@@ -287,7 +294,7 @@ export function GameFrame({ def }: { def: GameDef }) {
         )}
       </div>
 
-      {touch && (
+      {touch && def.pad !== "none" && (
         <div className="flex shrink-0 items-center gap-2 border-t border-border bg-secondary px-2 py-2">
           {def.pad === "dpad" && (
             <>
@@ -339,7 +346,12 @@ export function GameFrame({ def }: { def: GameDef }) {
         <span className="shrink-0 text-secondary-foreground">
           SCORE <b>{digits(score)}</b>
         </span>
-        {!touch && <span className="shrink-0">HI {digits(best)}</span>}
+        {!touch &&
+          (lowest ? (
+            <span className="shrink-0">BEST {best > 0 ? digits(best) : "-----"}</span>
+          ) : (
+            <span className="shrink-0">HI {digits(best)}</span>
+          ))}
         <span className={hudClass}>{hud}</span>
         {touch ? (
           /*
@@ -356,6 +368,9 @@ export function GameFrame({ def }: { def: GameDef }) {
           <span className="ml-auto hidden shrink-0 text-faint sm:inline">P pause · R restart</span>
         )}
       </div>
+      <p className="sr-only" aria-live="polite">
+        {say}
+      </p>
     </div>
   );
 }

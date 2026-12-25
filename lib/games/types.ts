@@ -42,7 +42,6 @@ export type SfxName =
   | "rotate"
   | "line"
   | "brick"
-  | "eat"
   | "flap"
   | "point"
   | "bounce"
@@ -60,6 +59,10 @@ export interface Game {
   readonly hud: string;
   /** the end screen's heading in place of "Game over", read once the run is over */
   readonly endLine?: string;
+  /** what an aria-live region announces, e.g. what the cursor is on */
+  readonly say?: string;
+  /** set by the runner for a `turns` game: the field is drawn rotated */
+  upright?: boolean;
 }
 
 /** A cabinet a pointer plays directly: a tap at (x, y) in field units, flagging when `flag`. */
@@ -85,6 +88,12 @@ export interface GameDef {
   winW: number;
   winH: number;
   /** which on-screen controls a touch device gets */
-  pad: "dpad" | "lr" | "tap" | "flag";
+  pad: "dpad" | "lr" | "tap" | "flag" | "none";
+  /** the field's w and h swap in a frame taller than wide, and the game gets `upright` */
+  turns?: boolean;
+  /** fewer points is a better score */
+  lowest?: boolean;
+  /** called once when the runner mounts, to fetch what the game will draw */
+  preload?(): void;
   create(): Game;
 }

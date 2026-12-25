@@ -22,11 +22,11 @@ export function readBest(id: string): number {
   }
 }
 
-/** Stores `score` if it beats the record. Returns the record afterwards. */
-export function writeBest(id: string, score: number): number {
+/** Stores `score` if it beats the record (a smaller one when `lowest`). 0 means none. Returns the record afterwards. */
+export function writeBest(id: string, score: number, lowest = false): number {
   event("score", { game: id, score: Math.floor(score) });
   const best = readBest(id);
-  if (score <= best) return best;
+  if (best > 0 && (lowest ? score >= best : score <= best)) return best;
   try {
     localStorage.setItem(key(id), String(Math.floor(score)));
   } catch {
@@ -34,7 +34,8 @@ export function writeBest(id: string, score: number): number {
   }
   listeners.forEach((fn) => fn());
   // A first score is just a score; beating one that stood is worth a notice
-  if (best > 0) notify("ok", "New high score", `${id}: ${Math.floor(score)}, up from ${best}`);
+  if (best > 0)
+    notify("ok", "New high score", `${id}: ${Math.floor(score)}, ${lowest ? "down" : "up"} from ${best}`);
   return Math.floor(score);
 }
 
